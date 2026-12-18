@@ -1,19 +1,18 @@
 {
   "domain": "kindle_dashboard",
   "name": "Kindle Dashboard",
-  "version": "1.4.0",
-  "documentation": "https://github.com/TridTech/HA-KindleDashboard",
-  "issue_tracker": "https://github.com/TridTech/HA-KindleDashboard/issues",
   "codeowners": [
     "@TridTech"
   ],
-  "requirements": [],
+  "config_flow": true,
   "dependencies": [
     "http",
     "frontend"
   ],
-  "config_flow": true,
+  "documentation": "https://github.com/TridTech/HA-KindleDashboard",
   "integration_type": "service",
   "iot_class": "local_push",
-  "icon": "mdi:tablet"
+  "issue_tracker": "https://github.com/TridTech/HA-KindleDashboard/issues",
+  "requirements": [],
+  "version": "1.5.0"
 }

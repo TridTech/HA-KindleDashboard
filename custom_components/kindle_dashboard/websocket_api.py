@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import (
     CONF_FONT,
     CONF_HIDE_ENTITY_NAMES,
+    CONF_HIDE_TOKEN,
     CONF_INLINE_UNITS,
     CONF_LOCATION_NAME,
     CONF_SECTIONS,
@@ -32,7 +33,12 @@ ALLOWED_KEYS = {
     "sub_font_size",   "sub_bold",   "sub_italic",   "sub_underline",
     "value_font_size", "value_bold", "value_italic", "value_underline",
     "dashboard_name",
+    CONF_HIDE_TOKEN,
 }
+
+def _token_hidden_for(connection, cfg: dict) -> bool:
+    """True if this user must not see the dashboard's access token."""
+    return bool(cfg.get(CONF_HIDE_TOKEN, True)) and not connection.user.is_admin
 
 
 @callback
@@ -80,7 +86,12 @@ async def ws_get_config(hass, connection, msg):
     if entry is None:
         connection.send_error(msg["id"], "not_found", "Dashboard not found")
         return
-    connection.send_result(msg["id"], _merged_config(entry))
+    cfg = _merged_config(entry)
+    cfg["token_hidden"] = _token_hidden_for(connection, cfg)
+    cfg["is_admin"] = connection.user.is_admin
+    if cfg["token_hidden"]:
+        cfg["kindle_token"] = ""
+    connection.send_result(msg["id"], cfg)
 
 
 # ── SAVE CONFIG ──────────────────────────────────────────────────────────────
@@ -96,7 +107,15 @@ async def ws_save_config(hass, connection, msg):
     if entry is None:
         connection.send_error(msg["id"], "not_found", "Dashboard not found")
         return
+    from . import _merged_config
     filtered = {k: v for k, v in msg["config"].items() if k in ALLOWED_KEYS}
+    if not connection.user.is_admin:
+        # Only admins may change the hide-token setting. While the token is
+        # hidden, non-admins also can't change it, and the blank token the
+        # panel sends back must not overwrite the real one.
+        filtered.pop(CONF_HIDE_TOKEN, None)
+        if _token_hidden_for(connection, _merged_config(entry)):
+            filtered.pop("kindle_token", None)
     # Update the entry title if dashboard_name changed
     new_title = filtered.get("dashboard_name")
     if new_title and new_title != entry.title:

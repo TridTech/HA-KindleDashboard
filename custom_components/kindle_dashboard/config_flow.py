@@ -59,30 +59,36 @@ class KindleDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: config_entries.ConfigEntry) -> OptionsFlow:
-        return OptionsFlow(config_entry)
+        # HA 2024.11+ provides self.config_entry automatically; passing it in
+        # and assigning it ourselves stopped working in HA 2025.12.
+        return OptionsFlow()
 
 
 class OptionsFlow(config_entries.OptionsFlow):
     """Minimal options flow — real config lives in the sidebar panel."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        self.config_entry = config_entry
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         if user_input is not None:
+            # The sidebar panel stores sections, devices, token and styling in
+            # entry.options too. Merge, so this form never wipes them.
             return self.async_create_entry(
                 title="",
-                data={CONF_LOCATION_NAME: user_input.get(CONF_LOCATION_NAME, DEFAULT_LOCATION_NAME)},
+                data={
+                    **self.config_entry.options,
+                    CONF_LOCATION_NAME: user_input.get(CONF_LOCATION_NAME, DEFAULT_LOCATION_NAME),
+                },
             )
+
+        current = {**self.config_entry.data, **self.config_entry.options}
 
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({
                 vol.Optional(
                     CONF_LOCATION_NAME,
-                    default=self.config_entry.data.get(CONF_LOCATION_NAME, DEFAULT_LOCATION_NAME),
+                    default=current.get(CONF_LOCATION_NAME, DEFAULT_LOCATION_NAME),
                 ): str,
             }),
         )

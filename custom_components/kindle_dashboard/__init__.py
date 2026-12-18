@@ -14,6 +14,7 @@ from .const import (
     CONF_DASHBOARD_NAME,
     CONF_FONT,
     CONF_HIDE_ENTITY_NAMES,
+    CONF_HIDE_TOKEN,
     CONF_INLINE_UNITS,
     CONF_LOCATION_NAME,
     CONF_SECTIONS,
@@ -22,6 +23,7 @@ from .const import (
     DEFAULT_HARD_REFRESH,
     DEFAULT_REFRESH_INTERVAL,
     DEFAULT_HIDE_ENTITY_NAMES,
+    DEFAULT_HIDE_TOKEN,
     DEFAULT_INLINE_UNITS,
     DEFAULT_LABEL_BOLD,
     DEFAULT_LABEL_FONT_SIZE,
@@ -52,6 +54,22 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_ICON  = "mdi:tablet"
 PANEL_TITLE = "Kindle Dashboard"
 STATIC_URL  = f"/{DOMAIN}_files"
+TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "frontend", "kindle.html")
+
+
+def _read_template() -> str:
+    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _js(value: Any) -> str:
+    """JSON-encode a value for safe use inside an inline <script> block."""
+    return (
+        json.dumps(value)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -65,6 +83,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN]["_reload_counters"].setdefault(entry.entry_id, 0)
     hass.data[DOMAIN].setdefault("_heartbeats", {})
     hass.data[DOMAIN]["_heartbeats"].setdefault(entry.entry_id, {})
+
+    # Read the Kindle page template once, off the event loop
+    if "_template" not in hass.data[DOMAIN]:
+        hass.data[DOMAIN]["_template"] = await hass.async_add_executor_job(_read_template)
 
     # Register static files and panel only once (first entry)
     if not hass.data[DOMAIN].get("_panel_registered"):
@@ -104,6 +126,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN].pop(entry.entry_id, None)
     hass.data[DOMAIN].get("_reload_counters", {}).pop(entry.entry_id, None)
+    hass.data[DOMAIN].get("_heartbeats", {}).pop(entry.entry_id, None)
     return True
 
 
@@ -141,6 +164,7 @@ def _merged_config(entry: ConfigEntry) -> dict:
         CONF_FONT:              DEFAULT_FONT,
         CONF_INLINE_UNITS:      DEFAULT_INLINE_UNITS,
         CONF_HIDE_ENTITY_NAMES: DEFAULT_HIDE_ENTITY_NAMES,
+        CONF_HIDE_TOKEN:        DEFAULT_HIDE_TOKEN,
         CONF_DASHBOARD_NAME:    entry.title or "Kindle Dashboard",
         "page_width":           DEFAULT_PAGE_WIDTH,
         "page_height":          DEFAULT_PAGE_HEIGHT,
@@ -174,6 +198,18 @@ def _merged_config(entry: ConfigEntry) -> dict:
     return base
 
 
+def is_valid_token(hass: HomeAssistant, token: str) -> bool:
+    """True if token is a valid, active Home Assistant access token."""
+    if not token:
+        return False
+    refresh_token = hass.auth.async_validate_access_token(token)
+    return (
+        refresh_token is not None
+        and refresh_token.user is not None
+        and refresh_token.user.is_active
+    )
+
+
 def bump_reload_counter(hass: HomeAssistant, entry_id: str) -> int:
     counters = hass.data.get(DOMAIN, {}).get("_reload_counters", {})
     counters[entry_id] = counters.get(entry_id, 0) + 1
@@ -196,6 +232,11 @@ class KindleView(HomeAssistantView):
         token = request.rel_url.query.get("token", "").strip()
         if not token:
             return Response(text=_NO_TOKEN_PAGE, content_type="text/html", charset="utf-8")
+        if not is_valid_token(self.hass, token):
+            return Response(
+                text=_BAD_TOKEN_PAGE, status=401,
+                content_type="text/html", charset="utf-8",
+            )
 
         # Find the entry
         entry = None
@@ -233,38 +274,39 @@ class KindleView(HomeAssistantView):
         value_italic     = cfg.get("value_italic",        DEFAULT_VALUE_ITALIC)
         value_underline  = cfg.get("value_underline",     DEFAULT_VALUE_UNDERLINE)
 
-        template_path = os.path.join(os.path.dirname(__file__), "frontend", "kindle.html")
-        with open(template_path, "r", encoding="utf-8") as f:
-            html = f.read()
+        html = self.hass.data.get(DOMAIN, {}).get("_template")
+        if html is None:
+            html = await self.hass.async_add_executor_job(_read_template)
+            self.hass.data.setdefault(DOMAIN, {})["_template"] = html
 
         injected = (
-            f"const PAGE_WIDTH       = {json.dumps(page_width)};\n"
-            f"const PAGE_HEIGHT      = {json.dumps(page_height)};\n"
-            f"const PAGE_SCALE       = {json.dumps(page_scale)};\n"
+            f"const PAGE_WIDTH       = {_js(page_width)};\n"
+            f"const PAGE_HEIGHT      = {_js(page_height)};\n"
+            f"const PAGE_SCALE       = {_js(page_scale)};\n"
             f"const HA_URL           = window.location.origin;\n"
-            f"const HA_TOKEN         = {json.dumps(token)};\n"
-            f"const ENTRY_ID         = {json.dumps(entry_id)};\n"
-            f"const LOCATION         = {json.dumps(location)};\n"
-            f"const SECTIONS         = {json.dumps(sections)};\n"
-            f"const BODY_FONT        = {json.dumps(font)};\n"
-            f"const INLINE_UNITS     = {json.dumps(inline_units)};\n"
-            f"const HARD_REFRESH       = {json.dumps(hard_refresh)};\n"
-            f"const REFRESH_INTERVAL  = {json.dumps(refresh_interval)};\n"
-            f"const SHOW_CLOCK       = {json.dumps(show_clock)};\n"
-            f"const SHOW_BATTERY     = {json.dumps(show_battery)};\n"
-            f"const THEME            = {json.dumps(theme)};\n"
-            f"const LABEL_FONT_SIZE  = {json.dumps(label_font_size)};\n"
-            f"const LABEL_BOLD       = {json.dumps(label_bold)};\n"
-            f"const LABEL_ITALIC     = {json.dumps(label_italic)};\n"
-            f"const LABEL_UNDERLINE  = {json.dumps(label_underline)};\n"
-            f"const SUB_FONT_SIZE    = {json.dumps(sub_font_size)};\n"
-            f"const SUB_BOLD         = {json.dumps(sub_bold)};\n"
-            f"const SUB_ITALIC       = {json.dumps(sub_italic)};\n"
-            f"const SUB_UNDERLINE    = {json.dumps(sub_underline)};\n"
-            f"const VALUE_FONT_SIZE  = {json.dumps(value_font_size)};\n"
-            f"const VALUE_BOLD       = {json.dumps(value_bold)};\n"
-            f"const VALUE_ITALIC     = {json.dumps(value_italic)};\n"
-            f"const VALUE_UNDERLINE  = {json.dumps(value_underline)};\n"
+            f"const HA_TOKEN         = {_js(token)};\n"
+            f"const ENTRY_ID         = {_js(entry_id)};\n"
+            f"const LOCATION         = {_js(location)};\n"
+            f"const SECTIONS         = {_js(sections)};\n"
+            f"const BODY_FONT        = {_js(font)};\n"
+            f"const INLINE_UNITS     = {_js(inline_units)};\n"
+            f"const HARD_REFRESH       = {_js(hard_refresh)};\n"
+            f"const REFRESH_INTERVAL  = {_js(refresh_interval)};\n"
+            f"const SHOW_CLOCK       = {_js(show_clock)};\n"
+            f"const SHOW_BATTERY     = {_js(show_battery)};\n"
+            f"const THEME            = {_js(theme)};\n"
+            f"const LABEL_FONT_SIZE  = {_js(label_font_size)};\n"
+            f"const LABEL_BOLD       = {_js(label_bold)};\n"
+            f"const LABEL_ITALIC     = {_js(label_italic)};\n"
+            f"const LABEL_UNDERLINE  = {_js(label_underline)};\n"
+            f"const SUB_FONT_SIZE    = {_js(sub_font_size)};\n"
+            f"const SUB_BOLD         = {_js(sub_bold)};\n"
+            f"const SUB_ITALIC       = {_js(sub_italic)};\n"
+            f"const SUB_UNDERLINE    = {_js(sub_underline)};\n"
+            f"const VALUE_FONT_SIZE  = {_js(value_font_size)};\n"
+            f"const VALUE_BOLD       = {_js(value_bold)};\n"
+            f"const VALUE_ITALIC     = {_js(value_italic)};\n"
+            f"const VALUE_UNDERLINE  = {_js(value_underline)};\n"
         )
         html = html.replace("/* __INJECTED_CONFIG__ */", injected)
         html = html.replace(
@@ -290,8 +332,15 @@ class KindleReloadView(HomeAssistantView):
         token = request.rel_url.query.get("token", "").strip()
         if not token:
             return Response(text="token required", status=401)
-        # Record heartbeat — use last 8 chars of token as client key
-        client_key = token[-8:] if len(token) >= 8 else token
+        if not is_valid_token(self.hass, token):
+            return Response(text="invalid token", status=401)
+        # Record heartbeat. Every Kindle on a dashboard shares one token, so
+        # key on the ?device= name, falling back to the client's address.
+        client_key = (
+            request.rel_url.query.get("device", "").strip()
+            or request.remote
+            or "unknown"
+        )
         beats = self.hass.data.get(DOMAIN, {}).get("_heartbeats", {})
         beats.setdefault(entry_id, {})[client_key] = time.time()
         # Prune clients not seen in 30 seconds
@@ -330,4 +379,19 @@ _NO_TOKEN_PAGE = """<!DOCTYPE html>
   <li>The Kindle Dashboard panel in HA shows the correct pre-filled URL for each dashboard.</li>
 </ol>
 <div class="box">Each dashboard has its own URL containing its unique ID.</div>
+</body></html>"""
+
+_BAD_TOKEN_PAGE = """<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=536,initial-scale=1">
+<title>Kindle Dashboard — Invalid token</title>
+<style>
+  body{font-family:'Courier New',monospace;background:#fff;color:#000;
+       padding:24px;line-height:1.6}
+  h1{font-size:18px;border-bottom:3px solid #000;padding-bottom:8px;margin-bottom:16px}
+</style></head><body>
+<h1>Kindle Dashboard — invalid token</h1>
+<p>The access token in this URL is not valid. It may have been deleted or mistyped.</p>
+<p>Create a new Long-Lived Access Token in your Home Assistant profile, paste it into
+the Kindle Dashboard panel, and copy the updated URL to this Kindle.</p>
 </body></html>"""

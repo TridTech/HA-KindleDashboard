@@ -498,8 +498,12 @@ function kbCheckReload() {
   var _token   = (typeof HA_TOKEN   !== "undefined") ? HA_TOKEN   : "";
   var _entryId = (typeof ENTRY_ID   !== "undefined") ? ENTRY_ID   : "";
   var xr = new XMLHttpRequest();
+  /* Send the device name so the panel can count each Kindle separately */
+  var _devMatch = /[?&]device=([^&]*)/.exec(window.location.search);
+  var _device   = _devMatch ? _devMatch[1] : "";
   xr.open("GET", HA_URL + "/api/kindle_dashboard/reload/" + _entryId +
-          "?token=" + encodeURIComponent(_token), true);
+          "?token=" + encodeURIComponent(_token) +
+          (_device ? "&device=" + _device : ""), true);
   xr.timeout = 3000;
   xr.onload = function() {
     if (xr.status !== 200) return;
@@ -633,6 +637,26 @@ async function fetchState(id) {
     const r = await fetch(`${HA_URL}/api/states/${id}`, { headers: apiHeaders() });
     return r.ok ? await r.json() : null;
   } catch(e) { return null; }
+}
+
+/* ── TOGGLE HELPERS ───────────────────────────────── */
+/* Most domains use turn_on/turn_off and report "on". Locks and covers
+   use their own services and states, so map them here.               */
+function toggleService(domain, currentlyOn) {
+  if (domain === "lock")  return currentlyOn ? "unlock"      : "lock";
+  if (domain === "cover") return currentlyOn ? "close_cover" : "open_cover";
+  return currentlyOn ? "turn_off" : "turn_on";
+}
+
+function isEntityOn(entityId, state) {
+  const domain = (entityId || "").split(".")[0];
+  if (!state) return false;
+  if (domain === "lock")  return state === "locked" || state === "locking";
+  if (domain === "cover") return state === "open" || state === "opening";
+  if (domain === "climate") return state !== "off" && state !== "unavailable" && state !== "unknown";
+  if (domain === "media_player")
+    return ["on", "playing", "paused", "idle", "buffering"].indexOf(state) !== -1;
+  return state === "on";
 }
 
 /* ── COLLECT ALL ENTITY IDS ACROSS SECTIONS ───────── */
@@ -805,7 +829,7 @@ function buildTogglesSection(wrap, sec, si) {
       const on = row.classList.contains("on");
       row.classList.toggle("on", !on);
       const domain = (item.id || "").split(".")[0] || "light";
-      await callService(domain, on ? "turn_off" : "turn_on", item.id);
+      await callService(domain, toggleService(domain, on), item.id);
     });
     list.appendChild(row);
   });
@@ -829,7 +853,7 @@ function updateAllSections() {
         const row = document.getElementById(`toggle-${si}-${ii}`);
         if (!row) return;
         const d = entityStates[item.id];
-        row.classList.toggle("on", !!(d && d.state === "on"));
+        row.classList.toggle("on", isEntityOn(item.id, d && d.state));
       });
     }
   });

@@ -4,6 +4,30 @@ All notable changes to Kindle Dashboard are documented here.
 
 ---
 
+## [1.5.0]
+
+### Security
+- Kindle page and reload endpoint now reject tokens that aren't valid, active Home Assistant access tokens (previously any non-empty `?token=` was accepted)
+- New **Hide token from non-admin users** option (on by default): non-admins can't see or change the dashboard's access token or Kindle URLs
+- Config exports no longer include the access token; importing keeps the current token
+- Values injected into the Kindle page are escaped so a `</script>` in a label can't break the page
+
+### Fixes
+- Options flow (Settings → Devices & Services → Configure) no longer erases panel settings when submitted
+- Options flow updated for Home Assistant 2025.12+, which no longer allows integrations to set `self.config_entry`
+- Active device count now counts each Kindle separately (it was always 1, because all Kindles share one token)
+- Lock and cover entities in toggle sections now call lock/unlock and open/close, and show the right on/off state; climate and media player states are also recognised
+- A Kindle without a device name now shows its battery in the panel top bar
+- Kindle page template is read once at startup instead of on every request (avoids HA's blocking-I/O warning)
+- Heartbeat data is cleared when a dashboard is removed
+
+### Housekeeping
+- Brand images moved to `custom_components/kindle_dashboard/brand/` so HA 2026.3+ shows the integration's icon
+- Removed invalid `icon` key from `manifest.json`; keys sorted for hassfest
+- Minimum Home Assistant version raised to 2024.11.0
+
+---
+
 ## [1.4.0] — Initial Public Release
 
 ### Features

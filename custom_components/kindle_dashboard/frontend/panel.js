@@ -71,9 +71,9 @@ class KindleDashboardPanel extends HTMLElement {
     // Battery
     const loc = (cfg.location_name || "kindle")
       .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    const batPrefix2 = "sensor." + loc + "_battery_";
+    const batBase2 = "sensor." + loc + "_battery";
     const batLevels = Object.entries(this._hass?.states || {})
-      .filter(([id]) => id.startsWith(batPrefix2))
+      .filter(([id]) => id === batBase2 || id.startsWith(batBase2 + "_"))
       .map(([, s]) => parseInt(s.state, 10))
       .filter(n => !isNaN(n)).sort((a, b) => a - b);
     const batEl = root.querySelector("#topbar-battery");
@@ -145,6 +145,15 @@ class KindleDashboardPanel extends HTMLElement {
               <label>Long-Lived Access Token</label>
               <input type="text" id="kindle-token" placeholder="Paste token here…"
                      style="font-family:monospace;font-size:12px">
+              <p id="token-hidden-hint" class="hint" style="display:none;margin:4px 0 0">
+                The token is hidden because you are not an admin. Ask an admin for the Kindle URLs.
+              </p>
+            </div>
+            <div class="form-row">
+              <label class="opt-row">
+                <input type="checkbox" id="hide-token">
+                <span>Hide token from non-admin users <em>— non-admins can still edit the layout, but can't see or change the token or the Kindle URLs. Only admins can change this.</em></span>
+              </label>
             </div>
             <div class="form-row">
               <label>Devices
@@ -162,7 +171,7 @@ class KindleDashboardPanel extends HTMLElement {
         <div class="card">
           <div class="card-header"><span class="icon">💾</span> Configuration Backup</div>
           <div class="card-body">
-            <p class="hint">Export your full dashboard configuration to a JSON file, or import a previously saved one. Importing loads the config into the editor — review it and hit Save to apply.</p>
+            <p class="hint">Export your full dashboard configuration to a JSON file, or import a previously saved one. Importing loads the config into the editor — review it and hit Save to apply. The access token is not included in exports, so the backup is safe to share; importing keeps your current token.</p>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <button id="btn-export" class="backup-btn">⬇ Export Config</button>
               <button id="btn-import" class="backup-btn">⬆ Import Config</button>
@@ -343,7 +352,17 @@ class KindleDashboardPanel extends HTMLElement {
       (root.querySelector("#dashboard-name").value = cfg.dashboard_name || "");
     const token    = cfg.kindle_token || "";
     const tokenUrl = this._buildTokenUrl(root, cfg);
-    root.querySelector("#kindle-token").value = token;
+    const tokenEl  = root.querySelector("#kindle-token");
+    tokenEl.value = token;
+    tokenEl.disabled = !!cfg.token_hidden;
+    tokenEl.placeholder = cfg.token_hidden ? "Hidden — admin only" : "Paste token here…";
+    const hiddenHint = root.querySelector("#token-hidden-hint");
+    if (hiddenHint) hiddenHint.style.display = cfg.token_hidden ? "block" : "none";
+    const hideTok = root.querySelector("#hide-token");
+    if (hideTok) {
+      hideTok.checked  = cfg.hide_token_from_non_admins !== false;
+      hideTok.disabled = cfg.is_admin === false;
+    }
     this._renderDeviceList(root, cfg, tokenUrl);
     const topLink = root.querySelector("#topbar-link");
     topLink.innerHTML = tokenUrl
@@ -352,9 +371,9 @@ class KindleDashboardPanel extends HTMLElement {
     // Battery: find all sensor.<loc>_battery_* entities for this location
     const loc = (cfg.location_name || "kindle")
       .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    const batPrefix = "sensor." + loc + "_battery_";
+    const batBase = "sensor." + loc + "_battery";
     const batStates = Object.entries(this._hass?.states || {})
-      .filter(([id]) => id.startsWith(batPrefix))
+      .filter(([id]) => id === batBase || id.startsWith(batBase + "_"))
       .map(([, s]) => parseInt(s.state, 10))
       .filter(n => !isNaN(n))
       .sort((a, b) => a - b);
@@ -783,6 +802,7 @@ class KindleDashboardPanel extends HTMLElement {
     cfg.dashboard_name   = root.querySelector("#dashboard-name")?.value.trim() || "Kindle Dashboard";
     cfg.location_name    = root.querySelector("#location-name")?.value.trim() || "Home";
     cfg.kindle_token = root.querySelector("#kindle-token")?.value.trim() || "";
+    cfg.hide_token_from_non_admins = root.querySelector("#hide-token")?.checked !== false;
     cfg.devices = [...(root.querySelectorAll(".device-row") || [])].map(row => ({
       name: (row.querySelector(".device-name-input")?.value.trim() || ""),
       prevent_sleep: row.querySelector(".device-sleep-chk")?.checked !== false,
@@ -932,6 +952,11 @@ class KindleDashboardPanel extends HTMLElement {
 
   _doExport() {
     const cfg  = this._collectConfig();
+    // Never write the access token (or runtime-only fields) into a backup file
+    delete cfg.kindle_token;
+    delete cfg.token_hidden;
+    delete cfg.is_admin;
+    delete cfg.entry_id;
     const name = (cfg.location_name || "kindle-dashboard").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const ts   = new Date().toISOString().slice(0, 10);
     const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
@@ -956,7 +981,14 @@ class KindleDashboardPanel extends HTMLElement {
           if (status) status.textContent = "✕ Not a valid Kindle Dashboard config file";
           return;
         }
-        this._config = imported;
+        // Keep this dashboard's token and runtime fields; backups don't carry them
+        const cur = this._config || {};
+        this._config = Object.assign({}, imported, {
+          kindle_token: cur.kindle_token || "",
+          token_hidden: cur.token_hidden,
+          is_admin:     cur.is_admin,
+          entry_id:     cur.entry_id,
+        });
         this._syncToDOM();
         this._paintSections();
         this._markDirty();

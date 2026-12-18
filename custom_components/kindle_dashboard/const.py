@@ -8,6 +8,7 @@ CONF_FONT              = "font"
 CONF_INLINE_UNITS      = "inline_units"
 CONF_HIDE_ENTITY_NAMES = "hide_entity_names"
 CONF_DASHBOARD_NAME    = "dashboard_name"
+CONF_HIDE_TOKEN        = "hide_token_from_non_admins"
 
 DEFAULT_LOCATION_NAME      = "Home"
 DEFAULT_FONT               = "Georgia, serif"
@@ -33,6 +34,7 @@ DEFAULT_REFRESH_INTERVAL   = 60
 DEFAULT_SHOW_CLOCK         = True
 DEFAULT_SHOW_BATTERY       = False
 DEFAULT_THEME              = "sharp"
+DEFAULT_HIDE_TOKEN         = True
 
 AVAILABLE_THEMES = [
     {"value": "sharp",   "label": "Sharp (default)"},

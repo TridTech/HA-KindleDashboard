@@ -23,7 +23,7 @@ A Home Assistant custom integration that serves a clean, e-ink–optimised dashb
 - **Force Refresh** — reload the Kindle page remotely from the HA panel top bar, within 5 seconds
 - **Hard Refresh mode** — make the on-screen ↺ button do a full page reload instead of just pulling new values
 - **Config backup** — export and import dashboard configuration as JSON
-- **Token auth** — long-lived access token embedded in the bookmark URL; no session cookie needed
+- **Token auth** — long-lived access token embedded in the bookmark URL; no session cookie needed. The token is checked against Home Assistant on every request, so a deleted or mistyped token is rejected
 
 ---
 
@@ -78,12 +78,16 @@ Paste a Long-Lived Access Token (from your HA profile → Long-Lived Access Toke
 - **⎘ Config** — copies the complete `shortcut_browser.sh` config block for this device (see below), ready to paste. The sleep prevention commands are included or omitted based on the Prevent sleep toggle.
 - **✕** — removes the device
 
+**Hide token from non-admin users** — on by default. Non-admin HA users can still edit the dashboard layout, but the token field and Kindle URLs are hidden from them, and they can't change the token. Only admins can turn this off.
+
 Click **+ Add Device** to add a new row. The URL and config snippet update live as you type the device name.
 
 > If you only have one Kindle and don't need per-device battery tracking, you can leave the device name blank. All devices without a name share the same `sensor.<location>_battery` entity.
 
 ### Configuration Backup
 Export your dashboard configuration to a JSON file, or import a previously saved one. Importing loads the config into the editor — review it and hit Save to apply.
+
+The access token is never written to the export file, and importing keeps the dashboard's current token.
 
 ### General
 - **Dashboard Name** — shown in the dashboard picker and the HA integrations list
@@ -245,6 +249,7 @@ kindle_dashboard/
     ├── manifest.json
     ├── strings.json + translations/en.json
     ├── websocket_api.py     # WebSocket API (get_dashboards, get/save config, force refresh)
+    ├── brand/               # icon.png + logo.png shown in HA (2026.3+)
     └── frontend/
         ├── panel.js         # HA sidebar config panel (web component)
         ├── kindle.html      # Kindle page template
