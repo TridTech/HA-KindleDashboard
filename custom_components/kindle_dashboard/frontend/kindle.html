@@ -190,6 +190,49 @@
   .toggle-row.on .toggle-switch { background: #000; }
   .toggle-row.on .toggle-switch::after { left: calc(100% - 20px); background: #fff; }
 
+  /* ── MIXED SECTION: sensors, scenes and toggles in one grid ── */
+  .mixed-grid {
+    display: grid; gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #ddd;
+    align-items: stretch;
+  }
+  .mixed-grid .toggle-row { min-height: 48px; }
+  .mixed-grid .scene-btn  { min-height: 48px; }
+  body.theme-soft    .mixed-grid { gap: 8px; }
+  body.theme-ink     .mixed-grid { padding: 8px 14px; gap: 4px; }
+  body.theme-minimal .mixed-grid { padding: 4px 8px; gap: 4px; }
+
+  /* ── HIDDEN SECTION TITLE: just a dividing line ── */
+  .section-label.collapsed {
+    padding: 0; height: 0; overflow: hidden;
+    background: transparent; border-bottom: none;
+  }
+  body.theme-ink .section-label.collapsed { border-bottom: 2px solid #000; }
+  body.theme-minimal .section-label.collapsed { border-top: 1px solid #ddd; }
+
+  /* ── INVERTED TOGGLES: no switch, whole row turns black when on ── */
+  .toggle-row.toggle-invert .toggle-label { padding-right: 12px; }
+  body .toggle-row.toggle-invert.on { background: #000; color: #fff; }
+  body .toggle-row.toggle-invert.on .toggle-icon {
+    background: #000; color: #fff; border-right-color: #fff;
+  }
+  body .toggle-row.toggle-invert.on .toggle-label small { color: #ccc; }
+
+  /* ── LEGACY LAYOUT FALLBACKS (browsers without CSS grid / modern flexbox) ── */
+  .no-grid { font-size: 0; }                 /* removes inline-block gaps */
+  .no-grid .grid-cell {
+    display: inline-block; vertical-align: top; padding: 3px; font-size: 14px;
+  }
+  .no-grid .grid-cell > * { width: 100%; }
+  .toggle-row  { display: -webkit-box; -webkit-box-align: center; display: flex; }
+  .toggle-label { -webkit-box-flex: 1; }
+  #info-bar    { display: -webkit-box; -webkit-box-align: center; -webkit-box-pack: justify; display: flex; }
+  #info-bar .loc { -webkit-box-flex: 1; }
+  #footer      { display: -webkit-box; -webkit-box-align: center; -webkit-box-pack: justify; display: flex; }
+  #lights-right { display: -webkit-box; -webkit-box-align: center; }
+  #lights-right { display: flex; }
+
   /* ── FOOTER ── */
   #sections-root {
     flex: 1;  /* fills remaining space, pushing footer to bottom */
@@ -439,19 +482,24 @@ function kbTick(){
    Entity: sensor.kindle_<location>_battery (spaces→underscores, lowercase)
    Only fires when _showBattery is true and a valid level is available.   */
 var _lastPushedBattery = null;
+var _lastPushedAt = 0;
 
 function kbPushBattery(pct) {
   var level = parseInt(pct, 10);
   if (isNaN(level)) return;
-  /* Only push if the value has changed — saves unnecessary requests */
-  if (level === _lastPushedBattery) return;
+  /* Push when the value changes, and re-push every 15 minutes so the
+     sensor comes back after an HA restart and history has no gaps.    */
+  var now = Date.now();
+  if (level === _lastPushedBattery && now - _lastPushedAt < 15 * 60 * 1000) return;
   _lastPushedBattery = level;
+  _lastPushedAt = now;
 
   /* Derive a stable entity ID from the location name */
   var loc = (typeof LOCATION !== "undefined" ? LOCATION : "kindle")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   /* Device name from URL ?device= param — makes entity ID unique per device */
-  var deviceName = (new URLSearchParams(window.location.search).get("device") || "")
+  var _dm = /[?&]device=([^&]*)/.exec(window.location.search);
+  var deviceName = (_dm ? decodeURIComponent(_dm[1].replace(/\+/g, " ")) : "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   var entityId = deviceName
     ? "sensor." + loc + "_battery_" + deviceName
@@ -477,6 +525,12 @@ function kbPushBattery(pct) {
       icon: icon,
     }
   });
+  /* Battery history option: state_class lets HA keep long-term statistics */
+  if (typeof BATTERY_HISTORY !== "undefined" && BATTERY_HISTORY) {
+    var p = JSON.parse(payload);
+    p.attributes.state_class = "measurement";
+    payload = JSON.stringify(p);
+  }
 
   var xp = new XMLHttpRequest();
   xp.open("POST", HA_URL + "/api/states/" + entityId, true);
@@ -527,7 +581,7 @@ setInterval(kbCheckReload, 5000);  /* check for power-button wake every 5s */
 
 
 <script>/* __INJECTED_CONFIG__ */</script>
-<script>const MDI = {"lamp":"󰚵","lamp-outline":"󱟐","lamps":"󱕶","lamps-outline":"󱟑","outdoor-lamp":"󱁔","ceiling-light":"󰝩","ceiling-light-outline":"󱟇","ceiling-light-multiple":"󱣝","ceiling-light-multiple-outline":"󱣞","floor-lamp":"󰣝","floor-lamp-outline":"󱟈","floor-lamp-dual":"󱁀","floor-lamp-dual-outline":"󱟎","floor-lamp-torchiere":"󱝇","floor-lamp-torchiere-outline":"󱟖","floor-lamp-torchiere-variant":"󱁁","floor-lamp-torchiere-variant-outline":"󱟏","lightbulb":"󰌵","lightbulb-outline":"󰌶","lightbulb-off":"󰹏","lightbulb-off-outline":"󰹐","lightbulb-on":"󰛨","lightbulb-on-outline":"󰛩","lightbulb-on-10":"󱩎","lightbulb-on-20":"󱩏","lightbulb-on-30":"󱩐","lightbulb-on-40":"󱩑","lightbulb-on-50":"󱩒","lightbulb-on-60":"󱩓","lightbulb-on-70":"󱩔","lightbulb-on-80":"󱩕","lightbulb-on-90":"󱩖","lightbulb-auto":"󱠀","lightbulb-auto-outline":"󱠁","lightbulb-cfl":"󱈈","lightbulb-cfl-off":"󱈉","lightbulb-cfl-spiral":"󱉵","lightbulb-cfl-spiral-off":"󱋃","lightbulb-fluorescent-tube":"󱠄","lightbulb-fluorescent-tube-outline":"󱠅","lightbulb-group":"󱉓","lightbulb-group-off":"󱋍","lightbulb-group-outline":"󱉔","lightbulb-group-off-outline":"󱋎","lightbulb-multiple":"󱉕","lightbulb-multiple-off":"󱋏","lightbulb-multiple-outline":"󱉖","lightbulb-multiple-off-outline":"󱋐","lightbulb-night":"󱩌","lightbulb-night-outline":"󱩍","lightbulb-question":"󱧣","lightbulb-question-outline":"󱧤","lightbulb-spot":"󱟴","lightbulb-spot-off":"󱟵","lightbulb-variant":"󱠂","lightbulb-variant-outline":"󱠃","led-strip":"󰟖","led-strip-variant":"󱁑","led-strip-variant-off":"󱩋","led-on":"󰌬","led-off":"󰌫","led-outline":"󰌭","led-variant-on":"󰌯","led-variant-off":"󰌮","led-variant-outline":"󰌰","string-lights":"󱊺","string-lights-off":"󱊻","toggle-switch":"󰔡","toggle-switch-off":"󰔢","toggle-switch-outline":"󰨚","toggle-switch-off-outline":"󰨙","toggle-switch-variant":"󱨥","toggle-switch-variant-off":"󱨦","power":"󰐥","power-off":"󰤂","power-plug":"󰚥","power-plug-off":"󰚦","power-plug-outline":"󱐥","power-plug-off-outline":"󱐤","power-socket":"󰐧","power-socket-au":"󰤅","power-socket-de":"󱄇","power-socket-eu":"󰟧","power-socket-fr":"󱄈","power-socket-jp":"󱄉","power-socket-uk":"󰟨","power-socket-us":"󰟩","electric-switch":"󰺟","electric-switch-closed":"󱃙","air-filter":"󰵃","air-conditioner":"󰀛","air-humidifier":"󱂙","air-humidifier-off":"󱑦","air-purifier":"󰵄","air-purifier-off":"󱭗","thermostat":"󰎓","thermostat-auto":"󱬗","thermostat-box":"󰢑","thermostat-cog":"󱲀","heat-pump":"󱩃","heat-pump-outline":"󱩄","hvac":"󱍒","hvac-off":"󱖞","fan":"󰈐","fan-off":"󰠝","fan-auto":"󱜝","fan-plus":"󱑯","fan-minus":"󱑰","fan-alert":"󱑬","fan-chevron-down":"󱑭","fan-chevron-up":"󱑮","fan-clock":"󱨺","fan-remove":"󱑱","fan-speed-1":"󱑲","fan-speed-2":"󱑳","fan-speed-3":"󱑴","radiator":"󰐸","radiator-disabled":"󰫗","radiator-off":"󰫘","snowflake":"󰜗","snowflake-off":"󱓣","snowflake-thermometer":"󱩱","fire":"󰈸","fire-off":"󱜢","heat-wave":"󱩅","weather-windy":"󰖝","thermometer":"󰔏","thermometer-off":"󱔱","thermometer-auto":"󱬏","thermometer-bluetooth":"󱢕","thermometer-check":"󱩿","thermometer-chevron-down":"󰸂","thermometer-chevron-up":"󰸃","thermometer-high":"󱃂","thermometer-lines":"󰔐","thermometer-low":"󱃃","thermometer-minus":"󰸄","thermometer-plus":"󰸅","thermometer-probe":"󱬫","thermometer-probe-off":"󱬬","thermometer-water":"󱪀","water-percent":"󰖎","water-percent-alert":"󱔉","water-alert":"󱔂","water-boiler":"󰾒","water-boiler-alert":"󱆳","water-boiler-off":"󱆴","gauge":"󰊚","gauge-empty":"󰡳","gauge-full":"󰡴","gauge-low":"󰡵","motion-sensor":"󰶑","motion-sensor-off":"󱐵","smoke-detector":"󰎒","smoke-detector-alert":"󱤮","smoke-detector-off":"󱠉","smoke-detector-variant":"󱠋","smoke-detector-variant-alert":"󱤰","smoke-detector-variant-off":"󱠌","fire-alert":"󱗗","fire-extinguisher":"󰻲","fire-hydrant":"󱄷","leak":"󰷗","leak-off":"󰷘","molecule-co":"󱋾","molecule-co2":"󰟤","gas-cylinder":"󰙇","lock":"󰌾","lock-off":"󱙱","lock-open":"󰌿","lock-outline":"󰍁","lock-off-outline":"󱙲","lock-open-outline":"󰍀","lock-alert":"󰣮","lock-alert-outline":"󱗑","lock-check":"󱎚","lock-check-outline":"󱚨","lock-clock":"󰥿","lock-minus":"󱚩","lock-minus-outline":"󱚪","lock-open-alert":"󱎛","lock-open-alert-outline":"󱗒","lock-open-check":"󱎜","lock-open-check-outline":"󱚫","lock-open-minus":"󱚬","lock-open-minus-outline":"󱚭","lock-open-plus":"󱚮","lock-open-plus-outline":"󱚯","lock-open-remove":"󱚰","lock-open-remove-outline":"󱚱","lock-open-variant":"󰿆","lock-open-variant-outline":"󰿇","lock-pattern":"󰛪","lock-plus":"󰗻","lock-plus-outline":"󱚲","lock-remove":"󱚳","lock-remove-outline":"󱚴","lock-reset":"󰝳","lock-smart":"󰢲","door-open":"󰠜","door-closed":"󰠛","door-closed-lock":"󱂯","door-sliding":"󱠞","door-sliding-open":"󱠠","garage":"󰛙","garage-open":"󰛚","garage-lock":"󱟻","garage-open-variant":"󱋔","garage-variant":"󱋓","garage-variant-lock":"󱟼","gate":"󰊙","gate-open":"󱅪","gate-alert":"󱟸","gate-and":"󰣡","gate-arrow-left":"󱟷","gate-arrow-right":"󱅩","shield":"󰒘","shield-home":"󰚊","shield-home-outline":"󰳋","shield-lock":"󰦝","shield-lock-open":"󱦚","shield-lock-outline":"󰳌","alarm":"󰀠","alarm-off":"󰀣","alarm-plus":"󰀤","alarm-check":"󰀡","alarm-light":"󰞏","alarm-light-off":"󱜞","alarm-light-outline":"󰯪","alarm-light-off-outline":"󱜟","alarm-panel":"󱗄","alarm-panel-outline":"󱗅","bell":"󰂚","bell-off":"󰂛","bell-outline":"󰂜","bell-ring":"󰂞","bell-ring-outline":"󰂟","bell-alert":"󰵙","bell-alert-outline":"󰺁","bell-cancel":"󱏧","bell-cancel-outline":"󱏨","bell-check":"󱇥","bell-check-outline":"󱇦","bell-minus":"󱏩","bell-minus-outline":"󱏪","bell-plus":"󰂝","bell-plus-outline":"󰪒","bell-remove":"󱏫","bell-remove-outline":"󱏬","bell-sleep":"󰂠","bell-sleep-outline":"󰪓","cctv":"󰞮","cctv-off":"󱡟","camera":"󰄀","camera-off":"󰗟","camera-outline":"󰵝","camera-iris":"󰄄","video":"󰕧","video-off":"󰕨","video-outline":"󰯜","blinds":"󰂬","blinds-open":"󱀑","blinds-horizontal":"󱨫","blinds-horizontal-closed":"󱨬","blinds-vertical":"󱨭","blinds-vertical-closed":"󱨮","roller-shade":"󱩫","roller-shade-closed":"󱩬","window-shutter":"󱄜","window-shutter-alert":"󱄝","window-shutter-open":"󱄞","curtains":"󱡆","curtains-closed":"󱡇","awning":"󱮇","awning-outline":"󱮈","window-open":"󰖱","window-closed":"󰖮","window-open-variant":"󱇜","window-closed-variant":"󱇛","home":"󰋜","home-outline":"󰚡","home-modern":"󰋝","home-city":"󰴕","home-city-outline":"󰴖","home-flood":"󰻺","home-off":"󱩆","home-off-outline":"󱩇","home-alert":"󰡻","home-alert-outline":"󱗐","home-automation":"󰟑","sofa":"󰒹","sofa-outline":"󱕭","sofa-single":"󱕮","sofa-single-outline":"󱕯","bed":"󰋣","bed-outline":"󰂙","bed-empty":"󰢠","bed-king":"󰿒","bed-queen":"󰿐","bed-single":"󱁭","table-furniture":"󰖼","table-chair":"󱁡","desk":"󱈹","desk-lamp":"󰥟","desk-lamp-off":"󱬟","desk-lamp-on":"󱬠","bathtub":"󱠘","bathtub-outline":"󱠙","shower":"󰦠","shower-head":"󰦡","toilet":"󰦫","countertop":"󱠜","countertop-outline":"󱠝","fridge":"󰊐","fridge-outline":"󰊏","fridge-off":"󱆯","fridge-off-outline":"󱆰","fridge-bottom":"󰊒","fridge-industrial":"󱗮","fridge-industrial-outline":"󱗳","fridge-industrial-off":"󱗱","fridge-industrial-off-outline":"󱗲","fridge-top":"󰊑","fridge-variant":"󱗴","fridge-variant-off":"󱗷","fridge-variant-outline":"󱗹","stove":"󰓞","microwave":"󰲙","microwave-off":"󱐣","dishwasher":"󰪬","dishwasher-off":"󱆹","dishwasher-alert":"󱆸","washing-machine":"󰜪","washing-machine-off":"󱆽","washing-machine-alert":"󱆼","tumble-dryer":"󰤗","tumble-dryer-off":"󱆻","tumble-dryer-alert":"󱆺","toaster":"󱁣","toaster-off":"󱆷","toaster-oven":"󰳓","coffee":"󰅶","coffee-off":"󰾪","coffee-outline":"󰛊","coffee-maker":"󱂟","coffee-maker-outline":"󱠛","kettle":"󰗺","kettle-off":"󱌛","kettle-outline":"󰽖","blender":"󰳫","blender-outline":"󱠚","robot-vacuum":"󰜍","robot-vacuum-off":"󱰁","robot-vacuum-variant":"󰤈","robot-vacuum-variant-off":"󱰂","robot-mower":"󱇷","television":"󰔂","television-off":"󰠻","television-play":"󰻏","television-pause":"󰾉","television-stop":"󰾊","television-ambient-light":"󱍖","television-box":"󰠹","television-shimmer":"󱄐","speaker":"󰓃","speaker-off":"󰓄","speaker-bluetooth":"󰦢","speaker-multiple":"󰴸","speaker-wireless":"󰜟","speaker-play":"󱭲","speaker-pause":"󱭳","speaker-stop":"󱭴","volume-high":"󰕾","volume-low":"󰕿","volume-medium":"󰖀","volume-off":"󰖁","volume-mute":"󰝟","remote":"󰑔","remote-off":"󰻄","remote-tv":"󰻅","remote-tv-off":"󰻆","cast":"󰄘","cast-off":"󰞊","cast-connected":"󰄙","projector":"󰐮","projector-off":"󱨣","projector-screen":"󰐯","projector-screen-off":"󱠍","projector-screen-outline":"󱜤","projector-screen-variant":"󱠏","projector-screen-variant-off":"󱠐","projector-screen-variant-outline":"󱠒","battery":"󰁹","battery-outline":"󰂎","battery-10":"󰁺","battery-20":"󰁻","battery-30":"󰁼","battery-40":"󰁽","battery-50":"󰁾","battery-60":"󰁿","battery-70":"󰂀","battery-80":"󰂁","battery-90":"󰂂","battery-10-bluetooth":"󰤾","battery-20-bluetooth":"󰤿","battery-30-bluetooth":"󰥀","battery-40-bluetooth":"󰥁","battery-50-bluetooth":"󰥂","battery-60-bluetooth":"󰥃","battery-70-bluetooth":"󰥄","battery-80-bluetooth":"󰥅","battery-90-bluetooth":"󰥆","battery-bluetooth":"󰥈","battery-bluetooth-variant":"󰥉","battery-alert":"󰂃","battery-alert-bluetooth":"󰥇","battery-alert-variant":"󱃌","battery-alert-variant-outline":"󱃍","battery-arrow-down":"󱟞","battery-arrow-down-outline":"󱟟","battery-arrow-up":"󱟠","battery-arrow-up-outline":"󱟡","battery-charging":"󰂄","battery-charging-10":"󰢜","battery-charging-20":"󰂆","battery-charging-30":"󰂇","battery-charging-40":"󰂈","battery-charging-50":"󰢝","battery-charging-60":"󰂉","battery-charging-70":"󰢞","battery-charging-80":"󰂊","battery-charging-90":"󰂋","battery-charging-100":"󰂅","battery-charging-high":"󱊦","battery-charging-low":"󱊤","battery-charging-medium":"󱊥","battery-charging-outline":"󰢟","battery-charging-wireless":"󰠇","battery-charging-wireless-10":"󰠈","battery-charging-wireless-20":"󰠉","battery-charging-wireless-30":"󰠊","battery-charging-wireless-40":"󰠋","battery-charging-wireless-50":"󰠌","battery-charging-wireless-60":"󰠍","battery-charging-wireless-70":"󰠎","battery-charging-wireless-80":"󰠏","battery-charging-wireless-90":"󰠐","battery-charging-wireless-alert":"󰠑","battery-charging-wireless-outline":"󰠒","battery-clock":"󱧥","battery-clock-outline":"󱧦","battery-heart":"󱈏","battery-heart-outline":"󱈐","battery-heart-variant":"󱈑","battery-high":"󱊣","battery-low":"󱊡","battery-medium":"󱊢","battery-minus":"󱟤","battery-minus-outline":"󱟥","battery-minus-variant":"󰂌","battery-off":"󱉝","battery-off-outline":"󱉞","battery-plus":"󱟦","battery-plus-outline":"󱟧","battery-plus-variant":"󰂏","battery-remove":"󱟨","battery-remove-outline":"󱟩","battery-sync":"󱠴","battery-sync-outline":"󱠵","battery-unknown":"󰂑","battery-unknown-bluetooth":"󰥊","wifi":"󰖩","wifi-off":"󰖪","wifi-strength-1":"󰤟","wifi-strength-2":"󰤢","wifi-strength-3":"󰤥","wifi-strength-4":"󰤨","wifi-strength-alert-outline":"󰤫","wifi-strength-off":"󰤭","wifi-strength-off-outline":"󰤮","zigbee":"󰵁","z-wave":"󰫪","bluetooth":"󰂯","bluetooth-off":"󰂲","bluetooth-connect":"󰂱","bluetooth-transfer":"󰂴","router":"󱇢","router-network":"󱂇","router-wireless":"󰑩","router-wireless-off":"󱖣","router-wireless-settings":"󰩩","hub":"󱲕","hub-outline":"󱲖","nas":"󰣳","server":"󰒋","server-network":"󰒍","solar-panel":"󰶛","solar-panel-large":"󰶜","solar-power":"󰩲","solar-power-variant":"󱩳","solar-power-variant-outline":"󱩴","transmission-tower":"󰴾","transmission-tower-export":"󱤬","transmission-tower-import":"󱤭","transmission-tower-off":"󱧝","ev-plug-ccs1":"󱔙","ev-plug-ccs2":"󱔚","ev-plug-chademo":"󱔛","ev-plug-tesla":"󱔜","ev-plug-type1":"󱔝","ev-plug-type2":"󱔞","ev-station":"󰗱","car-electric":"󰭬","car-electric-outline":"󱖵","lightning-bolt":"󱐋","lightning-bolt-circle":"󰠠","lightning-bolt-outline":"󱐌","meter-electric":"󱩗","meter-electric-outline":"󱩘","meter-gas":"󱩙","meter-gas-outline":"󱩚","counter":"󰆙","flash":"󰉁","flash-off":"󰉃","flash-outline":"󰛕","flash-auto":"󰉂","flash-red-eye":"󰙻","flash-triangle":"󱬝","flash-triangle-outline":"󱬞","weather-sunny":"󰖙","weather-night":"󰖔","weather-cloudy":"󰖐","weather-rainy":"󰖗","weather-snowy":"󰖘","weather-fog":"󰖑","weather-partly-cloudy":"󰖕","weather-sunset":"󰖚","weather-sunset-down":"󰖛","weather-sunset-up":"󰖜","cog":"󰒓","cog-outline":"󰢻","cog-off":"󱏎","cog-off-outline":"󱏏","cog-refresh":"󱑞","cog-refresh-outline":"󱑟","cog-sync":"󱑠","cog-sync-outline":"󱑡","tune":"󰘮","tune-variant":"󱕂","tune-vertical":"󰙪","tune-vertical-variant":"󱕃","run":"󰜎","walk":"󰖃","human":"󰋦","human-greeting":"󱟄","account":"󰀄","account-outline":"󰀓","account-off":"󰀒","account-off-outline":"󰯧","account-group":"󰡉","account-group-outline":"󰭘","sleep":"󰒲","power-sleep":"󰤄","power-standby":"󰤆","car":"󰄋","car-outline":"󱓭","car-off":"󰸜","bicycle":"󱂜","scooter":"󱖽","motorbike":"󰍼","leaf":"󰌪","sprout":"󰹦","sprout-outline":"󰹧","water":"󰖌","water-off":"󰖍","water-outline":"󰸊","umbrella":"󰕊","umbrella-outline":"󰕋","umbrella-closed":"󰦰","pool":"󰘆","pool-thermometer":"󱩟","grass":"󱔐","tree":"󰔱","tree-outline":"󰹩","flower":"󰉊","flower-outline":"󰧰","flower-pollen":"󱢅","flower-pollen-outline":"󱢆"};</script>
+<script>var MDI = {"lamp":"󰚵","lamp-outline":"󱟐","lamps":"󱕶","lamps-outline":"󱟑","outdoor-lamp":"󱁔","ceiling-light":"󰝩","ceiling-light-outline":"󱟇","ceiling-light-multiple":"󱣝","ceiling-light-multiple-outline":"󱣞","floor-lamp":"󰣝","floor-lamp-outline":"󱟈","floor-lamp-dual":"󱁀","floor-lamp-dual-outline":"󱟎","floor-lamp-torchiere":"󱝇","floor-lamp-torchiere-outline":"󱟖","floor-lamp-torchiere-variant":"󱁁","floor-lamp-torchiere-variant-outline":"󱟏","lightbulb":"󰌵","lightbulb-outline":"󰌶","lightbulb-off":"󰹏","lightbulb-off-outline":"󰹐","lightbulb-on":"󰛨","lightbulb-on-outline":"󰛩","lightbulb-on-10":"󱩎","lightbulb-on-20":"󱩏","lightbulb-on-30":"󱩐","lightbulb-on-40":"󱩑","lightbulb-on-50":"󱩒","lightbulb-on-60":"󱩓","lightbulb-on-70":"󱩔","lightbulb-on-80":"󱩕","lightbulb-on-90":"󱩖","lightbulb-auto":"󱠀","lightbulb-auto-outline":"󱠁","lightbulb-cfl":"󱈈","lightbulb-cfl-off":"󱈉","lightbulb-cfl-spiral":"󱉵","lightbulb-cfl-spiral-off":"󱋃","lightbulb-fluorescent-tube":"󱠄","lightbulb-fluorescent-tube-outline":"󱠅","lightbulb-group":"󱉓","lightbulb-group-off":"󱋍","lightbulb-group-outline":"󱉔","lightbulb-group-off-outline":"󱋎","lightbulb-multiple":"󱉕","lightbulb-multiple-off":"󱋏","lightbulb-multiple-outline":"󱉖","lightbulb-multiple-off-outline":"󱋐","lightbulb-night":"󱩌","lightbulb-night-outline":"󱩍","lightbulb-question":"󱧣","lightbulb-question-outline":"󱧤","lightbulb-spot":"󱟴","lightbulb-spot-off":"󱟵","lightbulb-variant":"󱠂","lightbulb-variant-outline":"󱠃","led-strip":"󰟖","led-strip-variant":"󱁑","led-strip-variant-off":"󱩋","led-on":"󰌬","led-off":"󰌫","led-outline":"󰌭","led-variant-on":"󰌯","led-variant-off":"󰌮","led-variant-outline":"󰌰","string-lights":"󱊺","string-lights-off":"󱊻","toggle-switch":"󰔡","toggle-switch-off":"󰔢","toggle-switch-outline":"󰨚","toggle-switch-off-outline":"󰨙","toggle-switch-variant":"󱨥","toggle-switch-variant-off":"󱨦","power":"󰐥","power-off":"󰤂","power-plug":"󰚥","power-plug-off":"󰚦","power-plug-outline":"󱐥","power-plug-off-outline":"󱐤","power-socket":"󰐧","power-socket-au":"󰤅","power-socket-de":"󱄇","power-socket-eu":"󰟧","power-socket-fr":"󱄈","power-socket-jp":"󱄉","power-socket-uk":"󰟨","power-socket-us":"󰟩","electric-switch":"󰺟","electric-switch-closed":"󱃙","air-filter":"󰵃","air-conditioner":"󰀛","air-humidifier":"󱂙","air-humidifier-off":"󱑦","air-purifier":"󰵄","air-purifier-off":"󱭗","thermostat":"󰎓","thermostat-auto":"󱬗","thermostat-box":"󰢑","thermostat-cog":"󱲀","heat-pump":"󱩃","heat-pump-outline":"󱩄","hvac":"󱍒","hvac-off":"󱖞","fan":"󰈐","fan-off":"󰠝","fan-auto":"󱜝","fan-plus":"󱑯","fan-minus":"󱑰","fan-alert":"󱑬","fan-chevron-down":"󱑭","fan-chevron-up":"󱑮","fan-clock":"󱨺","fan-remove":"󱑱","fan-speed-1":"󱑲","fan-speed-2":"󱑳","fan-speed-3":"󱑴","radiator":"󰐸","radiator-disabled":"󰫗","radiator-off":"󰫘","snowflake":"󰜗","snowflake-off":"󱓣","snowflake-thermometer":"󱩱","fire":"󰈸","fire-off":"󱜢","heat-wave":"󱩅","weather-windy":"󰖝","thermometer":"󰔏","thermometer-off":"󱔱","thermometer-auto":"󱬏","thermometer-bluetooth":"󱢕","thermometer-check":"󱩿","thermometer-chevron-down":"󰸂","thermometer-chevron-up":"󰸃","thermometer-high":"󱃂","thermometer-lines":"󰔐","thermometer-low":"󱃃","thermometer-minus":"󰸄","thermometer-plus":"󰸅","thermometer-probe":"󱬫","thermometer-probe-off":"󱬬","thermometer-water":"󱪀","water-percent":"󰖎","water-percent-alert":"󱔉","water-alert":"󱔂","water-boiler":"󰾒","water-boiler-alert":"󱆳","water-boiler-off":"󱆴","gauge":"󰊚","gauge-empty":"󰡳","gauge-full":"󰡴","gauge-low":"󰡵","motion-sensor":"󰶑","motion-sensor-off":"󱐵","smoke-detector":"󰎒","smoke-detector-alert":"󱤮","smoke-detector-off":"󱠉","smoke-detector-variant":"󱠋","smoke-detector-variant-alert":"󱤰","smoke-detector-variant-off":"󱠌","fire-alert":"󱗗","fire-extinguisher":"󰻲","fire-hydrant":"󱄷","leak":"󰷗","leak-off":"󰷘","molecule-co":"󱋾","molecule-co2":"󰟤","gas-cylinder":"󰙇","lock":"󰌾","lock-off":"󱙱","lock-open":"󰌿","lock-outline":"󰍁","lock-off-outline":"󱙲","lock-open-outline":"󰍀","lock-alert":"󰣮","lock-alert-outline":"󱗑","lock-check":"󱎚","lock-check-outline":"󱚨","lock-clock":"󰥿","lock-minus":"󱚩","lock-minus-outline":"󱚪","lock-open-alert":"󱎛","lock-open-alert-outline":"󱗒","lock-open-check":"󱎜","lock-open-check-outline":"󱚫","lock-open-minus":"󱚬","lock-open-minus-outline":"󱚭","lock-open-plus":"󱚮","lock-open-plus-outline":"󱚯","lock-open-remove":"󱚰","lock-open-remove-outline":"󱚱","lock-open-variant":"󰿆","lock-open-variant-outline":"󰿇","lock-pattern":"󰛪","lock-plus":"󰗻","lock-plus-outline":"󱚲","lock-remove":"󱚳","lock-remove-outline":"󱚴","lock-reset":"󰝳","lock-smart":"󰢲","door-open":"󰠜","door-closed":"󰠛","door-closed-lock":"󱂯","door-sliding":"󱠞","door-sliding-open":"󱠠","garage":"󰛙","garage-open":"󰛚","garage-lock":"󱟻","garage-open-variant":"󱋔","garage-variant":"󱋓","garage-variant-lock":"󱟼","gate":"󰊙","gate-open":"󱅪","gate-alert":"󱟸","gate-and":"󰣡","gate-arrow-left":"󱟷","gate-arrow-right":"󱅩","shield":"󰒘","shield-home":"󰚊","shield-home-outline":"󰳋","shield-lock":"󰦝","shield-lock-open":"󱦚","shield-lock-outline":"󰳌","alarm":"󰀠","alarm-off":"󰀣","alarm-plus":"󰀤","alarm-check":"󰀡","alarm-light":"󰞏","alarm-light-off":"󱜞","alarm-light-outline":"󰯪","alarm-light-off-outline":"󱜟","alarm-panel":"󱗄","alarm-panel-outline":"󱗅","bell":"󰂚","bell-off":"󰂛","bell-outline":"󰂜","bell-ring":"󰂞","bell-ring-outline":"󰂟","bell-alert":"󰵙","bell-alert-outline":"󰺁","bell-cancel":"󱏧","bell-cancel-outline":"󱏨","bell-check":"󱇥","bell-check-outline":"󱇦","bell-minus":"󱏩","bell-minus-outline":"󱏪","bell-plus":"󰂝","bell-plus-outline":"󰪒","bell-remove":"󱏫","bell-remove-outline":"󱏬","bell-sleep":"󰂠","bell-sleep-outline":"󰪓","cctv":"󰞮","cctv-off":"󱡟","camera":"󰄀","camera-off":"󰗟","camera-outline":"󰵝","camera-iris":"󰄄","video":"󰕧","video-off":"󰕨","video-outline":"󰯜","blinds":"󰂬","blinds-open":"󱀑","blinds-horizontal":"󱨫","blinds-horizontal-closed":"󱨬","blinds-vertical":"󱨭","blinds-vertical-closed":"󱨮","roller-shade":"󱩫","roller-shade-closed":"󱩬","window-shutter":"󱄜","window-shutter-alert":"󱄝","window-shutter-open":"󱄞","curtains":"󱡆","curtains-closed":"󱡇","awning":"󱮇","awning-outline":"󱮈","window-open":"󰖱","window-closed":"󰖮","window-open-variant":"󱇜","window-closed-variant":"󱇛","home":"󰋜","home-outline":"󰚡","home-modern":"󰋝","home-city":"󰴕","home-city-outline":"󰴖","home-flood":"󰻺","home-off":"󱩆","home-off-outline":"󱩇","home-alert":"󰡻","home-alert-outline":"󱗐","home-automation":"󰟑","sofa":"󰒹","sofa-outline":"󱕭","sofa-single":"󱕮","sofa-single-outline":"󱕯","bed":"󰋣","bed-outline":"󰂙","bed-empty":"󰢠","bed-king":"󰿒","bed-queen":"󰿐","bed-single":"󱁭","table-furniture":"󰖼","table-chair":"󱁡","desk":"󱈹","desk-lamp":"󰥟","desk-lamp-off":"󱬟","desk-lamp-on":"󱬠","bathtub":"󱠘","bathtub-outline":"󱠙","shower":"󰦠","shower-head":"󰦡","toilet":"󰦫","countertop":"󱠜","countertop-outline":"󱠝","fridge":"󰊐","fridge-outline":"󰊏","fridge-off":"󱆯","fridge-off-outline":"󱆰","fridge-bottom":"󰊒","fridge-industrial":"󱗮","fridge-industrial-outline":"󱗳","fridge-industrial-off":"󱗱","fridge-industrial-off-outline":"󱗲","fridge-top":"󰊑","fridge-variant":"󱗴","fridge-variant-off":"󱗷","fridge-variant-outline":"󱗹","stove":"󰓞","microwave":"󰲙","microwave-off":"󱐣","dishwasher":"󰪬","dishwasher-off":"󱆹","dishwasher-alert":"󱆸","washing-machine":"󰜪","washing-machine-off":"󱆽","washing-machine-alert":"󱆼","tumble-dryer":"󰤗","tumble-dryer-off":"󱆻","tumble-dryer-alert":"󱆺","toaster":"󱁣","toaster-off":"󱆷","toaster-oven":"󰳓","coffee":"󰅶","coffee-off":"󰾪","coffee-outline":"󰛊","coffee-maker":"󱂟","coffee-maker-outline":"󱠛","kettle":"󰗺","kettle-off":"󱌛","kettle-outline":"󰽖","blender":"󰳫","blender-outline":"󱠚","robot-vacuum":"󰜍","robot-vacuum-off":"󱰁","robot-vacuum-variant":"󰤈","robot-vacuum-variant-off":"󱰂","robot-mower":"󱇷","television":"󰔂","television-off":"󰠻","television-play":"󰻏","television-pause":"󰾉","television-stop":"󰾊","television-ambient-light":"󱍖","television-box":"󰠹","television-shimmer":"󱄐","speaker":"󰓃","speaker-off":"󰓄","speaker-bluetooth":"󰦢","speaker-multiple":"󰴸","speaker-wireless":"󰜟","speaker-play":"󱭲","speaker-pause":"󱭳","speaker-stop":"󱭴","volume-high":"󰕾","volume-low":"󰕿","volume-medium":"󰖀","volume-off":"󰖁","volume-mute":"󰝟","remote":"󰑔","remote-off":"󰻄","remote-tv":"󰻅","remote-tv-off":"󰻆","cast":"󰄘","cast-off":"󰞊","cast-connected":"󰄙","projector":"󰐮","projector-off":"󱨣","projector-screen":"󰐯","projector-screen-off":"󱠍","projector-screen-outline":"󱜤","projector-screen-variant":"󱠏","projector-screen-variant-off":"󱠐","projector-screen-variant-outline":"󱠒","battery":"󰁹","battery-outline":"󰂎","battery-10":"󰁺","battery-20":"󰁻","battery-30":"󰁼","battery-40":"󰁽","battery-50":"󰁾","battery-60":"󰁿","battery-70":"󰂀","battery-80":"󰂁","battery-90":"󰂂","battery-10-bluetooth":"󰤾","battery-20-bluetooth":"󰤿","battery-30-bluetooth":"󰥀","battery-40-bluetooth":"󰥁","battery-50-bluetooth":"󰥂","battery-60-bluetooth":"󰥃","battery-70-bluetooth":"󰥄","battery-80-bluetooth":"󰥅","battery-90-bluetooth":"󰥆","battery-bluetooth":"󰥈","battery-bluetooth-variant":"󰥉","battery-alert":"󰂃","battery-alert-bluetooth":"󰥇","battery-alert-variant":"󱃌","battery-alert-variant-outline":"󱃍","battery-arrow-down":"󱟞","battery-arrow-down-outline":"󱟟","battery-arrow-up":"󱟠","battery-arrow-up-outline":"󱟡","battery-charging":"󰂄","battery-charging-10":"󰢜","battery-charging-20":"󰂆","battery-charging-30":"󰂇","battery-charging-40":"󰂈","battery-charging-50":"󰢝","battery-charging-60":"󰂉","battery-charging-70":"󰢞","battery-charging-80":"󰂊","battery-charging-90":"󰂋","battery-charging-100":"󰂅","battery-charging-high":"󱊦","battery-charging-low":"󱊤","battery-charging-medium":"󱊥","battery-charging-outline":"󰢟","battery-charging-wireless":"󰠇","battery-charging-wireless-10":"󰠈","battery-charging-wireless-20":"󰠉","battery-charging-wireless-30":"󰠊","battery-charging-wireless-40":"󰠋","battery-charging-wireless-50":"󰠌","battery-charging-wireless-60":"󰠍","battery-charging-wireless-70":"󰠎","battery-charging-wireless-80":"󰠏","battery-charging-wireless-90":"󰠐","battery-charging-wireless-alert":"󰠑","battery-charging-wireless-outline":"󰠒","battery-clock":"󱧥","battery-clock-outline":"󱧦","battery-heart":"󱈏","battery-heart-outline":"󱈐","battery-heart-variant":"󱈑","battery-high":"󱊣","battery-low":"󱊡","battery-medium":"󱊢","battery-minus":"󱟤","battery-minus-outline":"󱟥","battery-minus-variant":"󰂌","battery-off":"󱉝","battery-off-outline":"󱉞","battery-plus":"󱟦","battery-plus-outline":"󱟧","battery-plus-variant":"󰂏","battery-remove":"󱟨","battery-remove-outline":"󱟩","battery-sync":"󱠴","battery-sync-outline":"󱠵","battery-unknown":"󰂑","battery-unknown-bluetooth":"󰥊","wifi":"󰖩","wifi-off":"󰖪","wifi-strength-1":"󰤟","wifi-strength-2":"󰤢","wifi-strength-3":"󰤥","wifi-strength-4":"󰤨","wifi-strength-alert-outline":"󰤫","wifi-strength-off":"󰤭","wifi-strength-off-outline":"󰤮","zigbee":"󰵁","z-wave":"󰫪","bluetooth":"󰂯","bluetooth-off":"󰂲","bluetooth-connect":"󰂱","bluetooth-transfer":"󰂴","router":"󱇢","router-network":"󱂇","router-wireless":"󰑩","router-wireless-off":"󱖣","router-wireless-settings":"󰩩","hub":"󱲕","hub-outline":"󱲖","nas":"󰣳","server":"󰒋","server-network":"󰒍","solar-panel":"󰶛","solar-panel-large":"󰶜","solar-power":"󰩲","solar-power-variant":"󱩳","solar-power-variant-outline":"󱩴","transmission-tower":"󰴾","transmission-tower-export":"󱤬","transmission-tower-import":"󱤭","transmission-tower-off":"󱧝","ev-plug-ccs1":"󱔙","ev-plug-ccs2":"󱔚","ev-plug-chademo":"󱔛","ev-plug-tesla":"󱔜","ev-plug-type1":"󱔝","ev-plug-type2":"󱔞","ev-station":"󰗱","car-electric":"󰭬","car-electric-outline":"󱖵","lightning-bolt":"󱐋","lightning-bolt-circle":"󰠠","lightning-bolt-outline":"󱐌","meter-electric":"󱩗","meter-electric-outline":"󱩘","meter-gas":"󱩙","meter-gas-outline":"󱩚","counter":"󰆙","flash":"󰉁","flash-off":"󰉃","flash-outline":"󰛕","flash-auto":"󰉂","flash-red-eye":"󰙻","flash-triangle":"󱬝","flash-triangle-outline":"󱬞","weather-sunny":"󰖙","weather-night":"󰖔","weather-cloudy":"󰖐","weather-rainy":"󰖗","weather-snowy":"󰖘","weather-fog":"󰖑","weather-partly-cloudy":"󰖕","weather-sunset":"󰖚","weather-sunset-down":"󰖛","weather-sunset-up":"󰖜","cog":"󰒓","cog-outline":"󰢻","cog-off":"󱏎","cog-off-outline":"󱏏","cog-refresh":"󱑞","cog-refresh-outline":"󱑟","cog-sync":"󱑠","cog-sync-outline":"󱑡","tune":"󰘮","tune-variant":"󱕂","tune-vertical":"󰙪","tune-vertical-variant":"󱕃","run":"󰜎","walk":"󰖃","human":"󰋦","human-greeting":"󱟄","account":"󰀄","account-outline":"󰀓","account-off":"󰀒","account-off-outline":"󰯧","account-group":"󰡉","account-group-outline":"󰭘","sleep":"󰒲","power-sleep":"󰤄","power-standby":"󰤆","car":"󰄋","car-outline":"󱓭","car-off":"󰸜","bicycle":"󱂜","scooter":"󱖽","motorbike":"󰍼","leaf":"󰌪","sprout":"󰹦","sprout-outline":"󰹧","water":"󰖌","water-off":"󰖍","water-outline":"󰸊","umbrella":"󰕊","umbrella-outline":"󰕋","umbrella-closed":"󰦰","pool":"󰘆","pool-thermometer":"󱩟","grass":"󱔐","tree":"󰔱","tree-outline":"󰹩","flower":"󰉊","flower-outline":"󰧰","flower-pollen":"󱢅","flower-pollen-outline":"󱢆"};</script>
 <script>function mdiChar(name){return MDI[name]||name||'';}</script>
 
 <script>
@@ -548,27 +602,29 @@ if (_barVisible) setInterval(kbTick, 10000);
 // Apply theme class to body
 document.body.className = (typeof THEME !== "undefined" && THEME) ? "theme-" + THEME : "theme-sharp";
 /* device label set at bottom of page */
-const _pw = (typeof PAGE_WIDTH  !== "undefined" && PAGE_WIDTH)  || 600;
-const _ph = (typeof PAGE_HEIGHT !== "undefined" && PAGE_HEIGHT) || 800;
-const _sc = (typeof PAGE_SCALE  !== "undefined" && PAGE_SCALE)  || 1.0;
+var _pw = (typeof PAGE_WIDTH  !== "undefined" && PAGE_WIDTH)  || 600;
+var _ph = (typeof PAGE_HEIGHT !== "undefined" && PAGE_HEIGHT) || 800;
+var _sc = (typeof PAGE_SCALE  !== "undefined" && PAGE_SCALE)  || 1.0;
 document.body.style.width          = _pw + "px";
 document.body.style.height         = _ph + "px";
 if (_sc !== 1.0) {
-  document.body.style.transform       = "scale(" + _sc + ")";
-  document.body.style.transformOrigin = "top left";
+  document.body.style.webkitTransform       = "scale(" + _sc + ")";
+  document.body.style.webkitTransformOrigin = "top left";
+  document.body.style.transform             = "scale(" + _sc + ")";
+  document.body.style.transformOrigin       = "top left";
 }
-const _lfs  = (typeof LABEL_FONT_SIZE !== "undefined" ? LABEL_FONT_SIZE : 13) + "px";
-const _sfs  = (typeof SUB_FONT_SIZE   !== "undefined" ? SUB_FONT_SIZE   : 10) + "px";
-const _vfs  = (typeof VALUE_FONT_SIZE !== "undefined" ? VALUE_FONT_SIZE : 18) + "px";
-const _lfw  = (typeof LABEL_BOLD      !== "undefined" && LABEL_BOLD)      ? "bold"         : "normal";
-const _lfi  = (typeof LABEL_ITALIC    !== "undefined" && LABEL_ITALIC)    ? "italic"       : "normal";
-const _lftd = (typeof LABEL_UNDERLINE !== "undefined" && LABEL_UNDERLINE) ? "underline"    : "none";
-const _sfw  = (typeof SUB_BOLD        !== "undefined" && SUB_BOLD)        ? "bold"         : "normal";
-const _sfi  = (typeof SUB_ITALIC      !== "undefined" && SUB_ITALIC)      ? "italic"       : "normal";
-const _sftd = (typeof SUB_UNDERLINE   !== "undefined" && SUB_UNDERLINE)   ? "underline"    : "none";
-const _vfw  = (typeof VALUE_BOLD      !== "undefined" && VALUE_BOLD)      ? "bold"         : "normal";
-const _vfi  = (typeof VALUE_ITALIC    !== "undefined" && VALUE_ITALIC)    ? "italic"       : "normal";
-const _vftd = (typeof VALUE_UNDERLINE !== "undefined" && VALUE_UNDERLINE) ? "underline"    : "none";
+var _lfs  = (typeof LABEL_FONT_SIZE !== "undefined" ? LABEL_FONT_SIZE : 13) + "px";
+var _sfs  = (typeof SUB_FONT_SIZE   !== "undefined" ? SUB_FONT_SIZE   : 10) + "px";
+var _vfs  = (typeof VALUE_FONT_SIZE !== "undefined" ? VALUE_FONT_SIZE : 18) + "px";
+var _lfw  = (typeof LABEL_BOLD      !== "undefined" && LABEL_BOLD)      ? "bold"         : "normal";
+var _lfi  = (typeof LABEL_ITALIC    !== "undefined" && LABEL_ITALIC)    ? "italic"       : "normal";
+var _lftd = (typeof LABEL_UNDERLINE !== "undefined" && LABEL_UNDERLINE) ? "underline"    : "none";
+var _sfw  = (typeof SUB_BOLD        !== "undefined" && SUB_BOLD)        ? "bold"         : "normal";
+var _sfi  = (typeof SUB_ITALIC      !== "undefined" && SUB_ITALIC)      ? "italic"       : "normal";
+var _sftd = (typeof SUB_UNDERLINE   !== "undefined" && SUB_UNDERLINE)   ? "underline"    : "none";
+var _vfw  = (typeof VALUE_BOLD      !== "undefined" && VALUE_BOLD)      ? "bold"         : "normal";
+var _vfi  = (typeof VALUE_ITALIC    !== "undefined" && VALUE_ITALIC)    ? "italic"       : "normal";
+var _vftd = (typeof VALUE_UNDERLINE !== "undefined" && VALUE_UNDERLINE) ? "underline"    : "none";
 document.documentElement.style.setProperty("--label-fs", _lfs);
 document.documentElement.style.setProperty("--sub-fs",   _sfs);
 document.documentElement.style.setProperty("--value-fs", _vfs);
@@ -581,6 +637,24 @@ document.documentElement.style.setProperty("--sub-td",   _sftd);
 document.documentElement.style.setProperty("--value-fw", _vfw);
 document.documentElement.style.setProperty("--value-fi", _vfi);
 document.documentElement.style.setProperty("--value-td", _vftd);
+/* Legacy WebKit has no CSS custom properties: write the text styles as
+   plain CSS rules instead. Modern browsers use the variables above.     */
+(function() {
+  var supportsVars = !!(window.CSS && CSS.supports && CSS.supports("--a", "0"));
+  if (supportsVars) return;
+  function rule(sel, fs, fw, fi, td) {
+    return sel + "{font-size:" + fs + ";font-weight:" + fw + ";font-style:" + fi +
+           ";text-decoration:" + td + "}";
+  }
+  var sub = ".section-label,.sensor-tile .s-label,.sensor-tile .s-unit-inline," +
+            ".sensor-tile .s-unit,.toggle-label small";
+  var css = rule(sub, _sfs, _sfw, _sfi, _sftd) +
+            rule(".sensor-tile .s-value,.sensor-tile .s-value-inline", _vfs, _vfw, _vfi, _vftd) +
+            rule(".scene-name,.toggle-label", _lfs, _lfw, _lfi, _lftd);
+  var st = document.createElement("style");
+  st.appendChild(document.createTextNode(css));
+  document.getElementsByTagName("head")[0].appendChild(st);
+})();
 </script>
 
 <!-- Combined info bar: home name left, lights status right -->
@@ -609,34 +683,61 @@ document.documentElement.style.setProperty("--value-td", _vftd);
 <div id="toast"></div>
 
 <script>
-/* ── AUTH ─────────────────────────────────────────── */
-function apiHeaders() {
-  return {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer " + HA_TOKEN,
+/* All scripts on this page are plain ES5 (no let/const, arrow functions,
+   template strings, async/await, fetch or classList) so the page also runs
+   on older Kindle browsers with legacy WebKit.                            */
+
+/* ── HTTP (XHR) ───────────────────────────────────── */
+function haRequest(method, path, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open(method, HA_URL + path, true);
+  x.setRequestHeader("Content-Type", "application/json");
+  x.setRequestHeader("Authorization", "Bearer " + HA_TOKEN);
+  x.timeout = 8000;
+  var done = false;
+  function finish(ok, data) { if (done) return; done = true; if (cb) cb(ok, data, x.status); }
+  x.onload = function() {
+    var ok = x.status >= 200 && x.status < 300, data = null;
+    if (ok && x.responseText) { try { data = JSON.parse(x.responseText); } catch (e) {} }
+    finish(ok, data);
   };
+  x.onerror = function() { finish(false, null); };
+  x.ontimeout = function() { finish(false, null); };
+  x.send(body ? JSON.stringify(body) : null);
+}
+
+/* ── CLASS HELPERS (no classList on legacy WebKit) ── */
+function hasClass(el, name) {
+  return !!el && (" " + el.className + " ").indexOf(" " + name + " ") !== -1;
+}
+function setClass(el, name, on) {
+  if (!el) return;
+  var has = hasClass(el, name);
+  if (on && !has) el.className = (el.className ? el.className + " " : "") + name;
+  if (!on && has) {
+    el.className = (" " + el.className + " ").replace(" " + name + " ", " ")
+      .replace(/^\s+|\s+$/g, "");
+  }
 }
 
 /* ── STATE ────────────────────────────────────────── */
-let entityStates = {};
+var entityStates = {};
+var _fetching = false;
 
 /* ── API HELPERS ──────────────────────────────────── */
-async function callService(domain, service, entityId) {
-  try {
-    const r = await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
-      method: "POST", headers: apiHeaders(),
-      body: JSON.stringify({ entity_id: entityId }),
+function callService(domain, service, entityId) {
+  haRequest("POST", "/api/services/" + domain + "/" + service,
+    { entity_id: entityId },
+    function(ok, data, status) {
+      if (ok) { toast("Done"); setTimeout(fetchAll, 1200); }
+      else toast(status ? "Error " + status : "Network error");
     });
-    if (r.ok) { toast("Done"); setTimeout(fetchAll, 1200); }
-    else toast("Error " + r.status);
-  } catch(e) { toast("Network error"); }
 }
 
-async function fetchState(id) {
-  try {
-    const r = await fetch(`${HA_URL}/api/states/${id}`, { headers: apiHeaders() });
-    return r.ok ? await r.json() : null;
-  } catch(e) { return null; }
+function fetchState(id, cb) {
+  haRequest("GET", "/api/states/" + id, null, function(ok, data) {
+    cb(ok ? data : null);
+  });
 }
 
 /* ── TOGGLE HELPERS ───────────────────────────────── */
@@ -649,7 +750,7 @@ function toggleService(domain, currentlyOn) {
 }
 
 function isEntityOn(entityId, state) {
-  const domain = (entityId || "").split(".")[0];
+  var domain = (entityId || "").split(".")[0];
   if (!state) return false;
   if (domain === "lock")  return state === "locked" || state === "locking";
   if (domain === "cover") return state === "open" || state === "opening";
@@ -660,14 +761,18 @@ function isEntityOn(entityId, state) {
 }
 
 /* ── COLLECT ALL ENTITY IDS ACROSS SECTIONS ───────── */
+function allSections() { return (typeof SECTIONS !== "undefined" && SECTIONS) || []; }
+
 function allEntityIds() {
-  const ids = new Set();
-  (SECTIONS || []).forEach(sec => {
-    (sec.items || []).forEach(item => {
-      if (item.id) ids.add(item.id);
-    });
-  });
-  return [...ids];
+  var ids = [];
+  var secs = allSections();
+  for (var s = 0; s < secs.length; s++) {
+    var items = secs[s].items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id && ids.indexOf(items[i].id) === -1) ids.push(items[i].id);
+    }
+  }
+  return ids;
 }
 
 function doRefresh() {
@@ -678,204 +783,296 @@ function doRefresh() {
   }
 }
 
-async function fetchAll() {
-  /* conn-status updated after fetch completes */
-  const ids = allEntityIds();
-  const results = await Promise.all(ids.map(fetchState));
-  let anyFail = false;
-  results.forEach((d, i) => {
-    if (d) entityStates[ids[i]] = d;
-    else anyFail = true;
-  });
-  document.getElementById("conn-status").textContent = anyFail ? "◌ partial" : "● live";
-  updateAllSections();
-  updateLightSummary();
-  document.getElementById("last-update").textContent =
-    "Updated: " + formatTime(new Date());
+/* Fetch entity states, at most 4 requests at a time (old WebKit copes
+   badly with many parallel XHRs; 4 keeps modern browsers fast).     */
+function fetchAll() {
+  if (_fetching) return;
+  var ids = allEntityIds();
+  var next = 0, pending = 0, anyFail = false;
+  _fetching = true;
+  function finish() {
+    _fetching = false;
+    document.getElementById("conn-status").textContent = anyFail ? "◌ partial" : "● live";
+    updateAllSections();
+    updateLightSummary();
+    document.getElementById("last-update").textContent =
+      "Updated: " + formatTime(new Date());
+  }
+  function launch() {
+    while (pending < 4 && next < ids.length) {
+      (function(id) {
+        pending++;
+        fetchState(id, function(d) {
+          if (d) entityStates[id] = d; else anyFail = true;
+          pending--;
+          if (next >= ids.length && pending === 0) finish();
+          else launch();
+        });
+      })(ids[next++]);
+    }
+  }
+  if (!ids.length) { finish(); return; }
+  launch();
+}
+
+/* ── SECTION / ITEM HELPERS ───────────────────────── */
+/* Kind of one item: "sensor", "scene" or "toggle". Mixed sections store it
+   on each item; other sections take it from the section type.            */
+function itemKind(sec, item) {
+  if (sec.type === "mixed")   return item.kind || "toggle";
+  if (sec.type === "sensors") return "sensor";
+  if (sec.type === "scenes")  return "scene";
+  return "toggle";
 }
 
 /* ── LIGHT STATUS STRIP ───────────────────────────── */
-function buildLightSummary() {
-  const lights = [];
-  (SECTIONS || []).forEach(sec => {
-    if (sec.type === "toggles") {
-      (sec.items || []).filter(i => i.id.startsWith("light.") && !i.hide_from_status)
-        .forEach(i => lights.push(i));
+function statusLights() {
+  var out = [];
+  var secs = allSections();
+  for (var s = 0; s < secs.length; s++) {
+    var items = secs[s].items || [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (itemKind(secs[s], it) === "toggle" &&
+          (it.id || "").indexOf("light.") === 0 && !it.hide_from_status) out.push(it);
     }
-  });
-  const strip = document.getElementById("lights-right");
+  }
+  return out;
+}
+
+function dotId(entityId) { return "dot-" + entityId.replace(/\./g, "_"); }
+
+function buildLightSummary() {
+  var lights = statusLights();
+  var strip = document.getElementById("lights-right");
   if (!lights.length) { strip.style.display = "none"; return; }
-  strip.style.display = "flex";
-  const container = document.getElementById("light-dots");
-  container.innerHTML = lights.map(l =>
-    `<span class="light-dot" id="dot-${l.id.replace(/\./g,'_')}" title="${l.label || l.id}"></span>`
-  ).join("");
+  strip.style.display = "";
+  var html = "";
+  for (var i = 0; i < lights.length; i++) {
+    html += '<span class="light-dot" id="' + dotId(lights[i].id) + '" title="' +
+            (lights[i].label || lights[i].id) + '"></span>';
+  }
+  document.getElementById("light-dots").innerHTML = html;
 }
 
 function updateLightSummary() {
-  const lights = [];
-  (SECTIONS || []).forEach(sec => {
-    if (sec.type === "toggles") {
-      (sec.items || []).filter(i => i.id.startsWith("light.") && !i.hide_from_status)
-        .forEach(i => lights.push(i));
-    }
-  });
-  let onCount = 0, onNames = [];
-  lights.forEach(l => {
-    const d = entityStates[l.id];
-    const on = !!(d && d.state === "on");
+  var lights = statusLights();
+  var onCount = 0, onNames = [];
+  for (var i = 0; i < lights.length; i++) {
+    var l = lights[i];
+    var d = entityStates[l.id];
+    var on = !!(d && d.state === "on");
     if (on) { onCount++; onNames.push(l.label || l.id); }
-    const dot = document.getElementById("dot-" + l.id.replace(/\./g, "_"));
+    var dot = document.getElementById(dotId(l.id));
     if (dot) dot.className = "light-dot" + (on ? " on" : "");
-  });
+  }
   document.getElementById("lights-on-count").textContent =
     onCount === 0 ? "All lights off" : onCount + " light" + (onCount !== 1 ? "s" : "") + " on";
   document.getElementById("lights-on-names").textContent = onNames.join(", ");
 }
 
+/* ── GRID LAYOUT (with fallback for browsers without CSS grid) ── */
+var _hasGrid = (function() {
+  var st = document.createElement("div").style;
+  return ("gridTemplateColumns" in st) || ("webkitGridTemplateColumns" in st);
+})();
+
+function applyColumns(grid, cols) {
+  if (_hasGrid) {
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+    return;
+  }
+  /* Legacy fallback: inline-block cells of equal width */
+  setClass(grid, "no-grid", true);
+  grid.setAttribute("data-cols", cols);
+}
+
+function addCell(grid, el) {
+  if (!_hasGrid) {
+    var cols = parseInt(grid.getAttribute("data-cols"), 10) || 1;
+    var cell = document.createElement("div");
+    cell.className = "grid-cell";
+    cell.style.width = (100 / cols) + "%";
+    cell.appendChild(el);
+    grid.appendChild(cell);
+    return;
+  }
+  grid.appendChild(el);
+}
+
 /* ── BUILD SECTIONS ───────────────────────────────── */
 function buildAllSections() {
-  const root = document.getElementById("sections-root");
+  var root = document.getElementById("sections-root");
   root.innerHTML = "";
-  (SECTIONS || []).forEach((sec, si) => {
-    const wrap = document.createElement("div");
+  var secs = allSections();
+  for (var si = 0; si < secs.length; si++) {
+    var sec = secs[si];
+    var wrap = document.createElement("div");
     wrap.className = "section-wrap";
     wrap.id = "sec-" + si;
 
-    const lbl = document.createElement("div");
-    lbl.className = "section-label";
-    lbl.textContent = sec.label || "";
+    /* Per-section scale (zoom), e.g. 0.8 for small high-res monitors */
+    var scale = parseFloat(sec.scale);
+    if (scale && scale > 0 && scale !== 1) wrap.style.zoom = scale;
+
+    var lbl = document.createElement("div");
+    lbl.className = "section-label" + (sec.hide_title ? " collapsed" : "");
+    lbl.textContent = sec.hide_title ? "" : (sec.label || "");
     wrap.appendChild(lbl);
 
     if      (sec.type === "sensors") buildSensorSection(wrap, sec, si);
     else if (sec.type === "scenes")  buildScenesSection(wrap, sec, si);
-    else if (sec.type === "toggles") buildTogglesSection(wrap, sec, si);
+    else if (sec.type === "mixed")   buildMixedSection(wrap, sec, si);
+    else                             buildTogglesSection(wrap, sec, si);
 
     root.appendChild(wrap);
-  });
+  }
+}
+
+function makeSensorTile(sec, item, si, ii) {
+  var inline = (typeof INLINE_UNITS !== "undefined") ? INLINE_UNITS : false;
+  var tile = document.createElement("div");
+  tile.className = "sensor-tile";
+  tile.id = "sensor-" + si + "-" + ii;
+  var label = item.label || (sec.hide_entity_ids ? "" : item.id);
+  var vid = "sv-" + si + "-" + ii;
+  if (inline) {
+    tile.innerHTML =
+      '<div class="s-label">' + label + '</div>' +
+      '<div><span class="s-value-inline" id="' + vid + '">--</span>' +
+      '<span class="s-unit-inline">' + (item.unit || "") + '</span></div>';
+  } else {
+    tile.innerHTML =
+      '<div class="s-label">' + label + '</div>' +
+      '<div class="s-value" id="' + vid + '">--</div>' +
+      '<div class="s-unit">' + (item.unit || "") + '</div>';
+  }
+  return tile;
+}
+
+function makeSceneButton(wrap, item, si, ii) {
+  var btn = document.createElement("button");
+  btn.className = "scene-btn";
+  btn.id = "scene-" + si + "-" + ii;
+  btn.innerHTML =
+    '<div class="scene-icon-bg"><span class="mdi">' + mdiChar(item.icon || "flash") + '</span></div>' +
+    '<div class="scene-body">' +
+      '<span class="scene-name">' + (item.name || item.label || item.entity || item.id || "") + '</span>' +
+      '<span class="scene-desc">' + (item.desc || "") + '</span>' +
+    '</div>';
+  btn.addEventListener("click", function() {
+    var all = wrap.querySelectorAll(".scene-btn");
+    for (var i = 0; i < all.length; i++) setClass(all[i], "active-scene", false);
+    setClass(btn, "active-scene", true);
+    callService("scene", "turn_on", item.entity || item.id);
+  }, false);
+  return btn;
+}
+
+function makeToggleRow(sec, item, si, ii) {
+  var row = document.createElement("div");
+  row.className = "toggle-row" + (sec.invert_toggles ? " toggle-invert" : "");
+  row.id = "toggle-" + si + "-" + ii;
+  row.innerHTML =
+    '<div class="toggle-icon"><span class="mdi">' + mdiChar(item.icon || "lightbulb") + '</span></div>' +
+    '<div class="toggle-label">' + (item.label || item.id) +
+      (sec.hide_entity_ids ? "" : '<small>' + item.id + '</small>') +
+    '</div>' +
+    (sec.invert_toggles ? "" : '<div class="toggle-switch"></div>');
+  row.addEventListener("click", function() {
+    var on = hasClass(row, "on");
+    setClass(row, "on", !on);
+    var domain = (item.id || "").split(".")[0] || "light";
+    callService(domain, toggleService(domain, on), item.id);
+  }, false);
+  return row;
 }
 
 function buildSensorSection(wrap, sec, si) {
-  const grid = document.createElement("div");
+  var items = sec.items || [];
+  var grid = document.createElement("div");
   grid.className = "sensor-grid";
   grid.id = "sensor-grid-" + si;
-  const cols = Math.min((sec.items || []).length, 4);
-  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  const inline = (typeof INLINE_UNITS !== "undefined") ? INLINE_UNITS : false;
-
-  (sec.items || []).forEach((item, ii) => {
-    const tile = document.createElement("div");
-    tile.className = "sensor-tile";
-    tile.id = `sensor-${si}-${ii}`;
-
-    if (inline) {
-      tile.innerHTML = `
-        <div class="s-label">${item.label || (sec.hide_entity_ids ? '' : item.id)}</div>
-        <div><span class="s-value-inline" id="sv-${si}-${ii}">--</span><span class="s-unit-inline">${item.unit || ""}</span></div>`;
-    } else {
-      tile.innerHTML = `
-        <div class="s-label">${item.label || (sec.hide_entity_ids ? '' : item.id)}</div>
-        <div class="s-value" id="sv-${si}-${ii}">--</div>
-        <div class="s-unit">${item.unit || ""}</div>`;
-    }
-    grid.appendChild(tile);
-  });
+  applyColumns(grid, Math.max(1, Math.min(items.length, 4)));
+  for (var ii = 0; ii < items.length; ii++) addCell(grid, makeSensorTile(sec, items[ii], si, ii));
   wrap.appendChild(grid);
 }
 
 function buildScenesSection(wrap, sec, si) {
-  const grid = document.createElement("div");
+  var items = sec.items || [];
+  var grid = document.createElement("div");
   grid.className = "scenes-grid";
   // Use two_columns setting if set, otherwise auto-detect
-  const cols = sec.two_columns ? 2 : ((sec.items || []).length >= 2 ? 2 : 1);
-  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-
-  (sec.items || []).forEach((item, ii) => {
-    const btn = document.createElement("button");
-    btn.className = "scene-btn";
-    btn.id = `scene-${si}-${ii}`;
-    btn.innerHTML = `
-      <div class="scene-icon-bg"><span class="mdi">${mdiChar(item.icon || "flash")}</span></div>
-      <div class="scene-body">
-        <span class="scene-name">${item.name || item.id}</span>
-        <span class="scene-desc">${item.desc || ""}</span>
-      </div>`;
-    btn.addEventListener("click", async () => {
-      wrap.querySelectorAll(".scene-btn").forEach(b => b.classList.remove("active-scene"));
-      btn.classList.add("active-scene");
-      await callService("scene", "turn_on", item.entity || item.id);
-    });
-    grid.appendChild(btn);
-  });
+  applyColumns(grid, sec.two_columns ? 2 : (items.length >= 2 ? 2 : 1));
+  for (var ii = 0; ii < items.length; ii++) addCell(grid, makeSceneButton(wrap, items[ii], si, ii));
   wrap.appendChild(grid);
 }
 
 function buildTogglesSection(wrap, sec, si) {
-  const list = document.createElement("div");
-  list.className = sec.two_columns ? "toggles-grid" : "toggles-list";
-
-  (sec.items || []).forEach((item, ii) => {
-    const row = document.createElement("div");
-    row.className = "toggle-row";
-    row.id = `toggle-${si}-${ii}`;
-    row.innerHTML = `
-      <div class="toggle-icon"><span class="mdi">${mdiChar(item.icon || "lightbulb")}</span></div>
-      <div class="toggle-label">
-        ${item.label || item.id}
-        ${sec.hide_entity_ids ? "" : `<small>${item.id}</small>`}
-      </div>
-      <div class="toggle-switch"></div>`;
-    row.addEventListener("click", async () => {
-      const on = row.classList.contains("on");
-      row.classList.toggle("on", !on);
-      const domain = (item.id || "").split(".")[0] || "light";
-      await callService(domain, toggleService(domain, on), item.id);
-    });
-    list.appendChild(row);
-  });
+  var items = sec.items || [];
+  var list = document.createElement("div");
+  if (sec.two_columns) {
+    list.className = "toggles-grid";
+    applyColumns(list, 2);
+  } else {
+    list.className = "toggles-list";
+  }
+  for (var ii = 0; ii < items.length; ii++) {
+    var row = makeToggleRow(sec, items[ii], si, ii);
+    if (sec.two_columns) addCell(list, row); else list.appendChild(row);
+  }
   wrap.appendChild(list);
+}
+
+/* Mixed: sensors, scenes and toggles side by side in one grid */
+function buildMixedSection(wrap, sec, si) {
+  var items = sec.items || [];
+  var grid = document.createElement("div");
+  grid.className = "mixed-grid";
+  applyColumns(grid, Math.max(1, Math.min(parseInt(sec.columns, 10) || 2, 4)));
+  for (var ii = 0; ii < items.length; ii++) {
+    var item = items[ii], kind = itemKind(sec, item);
+    if      (kind === "sensor") addCell(grid, makeSensorTile(sec, item, si, ii));
+    else if (kind === "scene")  addCell(grid, makeSceneButton(wrap, item, si, ii));
+    else                        addCell(grid, makeToggleRow(sec, item, si, ii));
+  }
+  wrap.appendChild(grid);
 }
 
 /* ── UPDATE ALL SECTIONS ──────────────────────────── */
 function updateAllSections() {
-  (SECTIONS || []).forEach((sec, si) => {
-    if (sec.type === "sensors") {
-      (sec.items || []).forEach((item, ii) => {
-        const el = document.getElementById(`sv-${si}-${ii}`);
-        if (!el) return;
-        const d = entityStates[item.id];
-        el.textContent = d
-          ? (isNaN(parseFloat(d.state)) ? d.state : Math.round(parseFloat(d.state) * 10) / 10)
-          : "--";
-      });
-    } else if (sec.type === "toggles") {
-      (sec.items || []).forEach((item, ii) => {
-        const row = document.getElementById(`toggle-${si}-${ii}`);
-        if (!row) return;
-        const d = entityStates[item.id];
-        row.classList.toggle("on", isEntityOn(item.id, d && d.state));
-      });
+  var secs = allSections();
+  for (var si = 0; si < secs.length; si++) {
+    var sec = secs[si], items = sec.items || [];
+    for (var ii = 0; ii < items.length; ii++) {
+      var item = items[ii], kind = itemKind(sec, item);
+      var d = entityStates[item.id];
+      if (kind === "sensor") {
+        var el = document.getElementById("sv-" + si + "-" + ii);
+        if (!el) continue;
+        var v = d ? parseFloat(d.state) : NaN;
+        el.textContent = d ? (isNaN(v) ? d.state : Math.round(v * 10) / 10) : "--";
+      } else if (kind === "toggle") {
+        setClass(document.getElementById("toggle-" + si + "-" + ii), "on",
+                 isEntityOn(item.id, d && d.state));
+      }
     }
-  });
+  }
 }
 
-/* ── CLOCK ────────────────────────────────────────── */
 /* ── TIMEZONE-AWARE TIME FORMATTING ──────────────────────
    The Kindle browser runs in UTC regardless of device timezone.
-   We fetch the timezone from HA /api/config on boot and use
-   Intl.DateTimeFormat (or a manual offset fallback) to show
-   the correct local time.
+   We fetch HA's time zone from /api/config and use Intl where the
+   browser has it. Browsers without Intl use TZ_OFFSET_MIN, the HA
+   time zone's UTC offset injected by the server when the page loads.
 ──────────────────────────────────────────────────────── */
-let _tz = null;  // set after fetchTimezone() resolves
+var _tz = null;  // set after fetchTimezone() completes
 
-async function fetchTimezone() {
-  try {
-    const r = await fetch(HA_URL + "/api/config", { headers: apiHeaders() });
-    if (r.ok) {
-      const d = await r.json();
-      _tz = d.time_zone || null;  // e.g. "America/Los_Angeles"
-    }
-  } catch(e) {}
+function fetchTimezone(cb) {
+  haRequest("GET", "/api/config", null, function(ok, d) {
+    if (ok && d && d.time_zone) _tz = d.time_zone;  // e.g. "America/Los_Angeles"
+    if (cb) cb();
+  });
 }
 
 function formatTime(date) {
@@ -885,19 +1082,23 @@ function formatTime(date) {
       return new Intl.DateTimeFormat([], {
         hour: "2-digit", minute: "2-digit", timeZone: _tz
       }).format(date);
-    } catch(e) {}
+    } catch (e) {}
   }
-  // Fallback: plain locale string (UTC on Kindle, correct on other browsers)
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // Fallback: server-provided offset (correct on old Kindles without Intl)
+  if (typeof TZ_OFFSET_MIN !== "undefined" && TZ_OFFSET_MIN !== null) {
+    var t = new Date(date.getTime() + TZ_OFFSET_MIN * 60000);
+    return pad(t.getUTCHours()) + ":" + pad(t.getUTCMinutes());
+  }
+  return pad(date.getHours()) + ":" + pad(date.getMinutes());
 }
 
 /* clock is shown in kb-bar only */
 
 function toast(msg) {
-  const el = document.getElementById("toast");
+  var el = document.getElementById("toast");
   el.textContent = msg; el.style.display = "block";
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { el.style.display = "none"; }, 1800);
+  toast._t = setTimeout(function() { el.style.display = "none"; }, 1800);
 }
 
 /* ── BOOT ─────────────────────────────────────────── */
@@ -907,13 +1108,13 @@ document.getElementById("loc-name").textContent =
 buildLightSummary();
 buildAllSections();
 // Fetch timezone from HA, then start clock (ensures first tick is correct)
-fetchTimezone().then(() => {
+fetchTimezone(function() {
   if (_barVisible) kbTick();  // now formatTime is available
   kbCheckReload();  // record initial reload token
 });
 fetchAll();
 setInterval(fetchAll,
-  (typeof REFRESH_INTERVAL !== 'undefined' ? REFRESH_INTERVAL : 60) * 1000);
+  (typeof REFRESH_INTERVAL !== "undefined" ? REFRESH_INTERVAL : 60) * 1000);
 </script>
 <script>
 /* Set device label in footer — runs after full DOM parse */

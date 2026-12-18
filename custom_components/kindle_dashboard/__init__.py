@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DASHBOARD_NAME,
@@ -35,6 +36,7 @@ from .const import (
     DEFAULT_PAGE_WIDTH,
     DEFAULT_SECTIONS,
     DEFAULT_SHOW_BATTERY,
+    DEFAULT_BATTERY_HISTORY,
     DEFAULT_SHOW_CLOCK,
     DEFAULT_SUB_BOLD,
     DEFAULT_SUB_FONT_SIZE,
@@ -173,6 +175,7 @@ def _merged_config(entry: ConfigEntry) -> dict:
         "refresh_interval":     DEFAULT_REFRESH_INTERVAL,
         "show_clock":           DEFAULT_SHOW_CLOCK,
         "show_battery":         DEFAULT_SHOW_BATTERY,
+        "battery_history":      DEFAULT_BATTERY_HISTORY,
         "theme":                DEFAULT_THEME,
         "label_font_size":      DEFAULT_LABEL_FONT_SIZE,
         "label_bold":           DEFAULT_LABEL_BOLD,
@@ -260,6 +263,7 @@ class KindleView(HomeAssistantView):
         refresh_interval = int(cfg.get("refresh_interval", DEFAULT_REFRESH_INTERVAL))
         show_clock       = cfg.get("show_clock",          DEFAULT_SHOW_CLOCK)
         show_battery     = cfg.get("show_battery",        DEFAULT_SHOW_BATTERY)
+        battery_history  = cfg.get("battery_history",     DEFAULT_BATTERY_HISTORY)
         theme            = cfg.get("theme",               DEFAULT_THEME)
         label_font_size  = cfg.get("label_font_size",     DEFAULT_LABEL_FONT_SIZE)
         label_bold       = cfg.get("label_bold",          DEFAULT_LABEL_BOLD)
@@ -279,34 +283,40 @@ class KindleView(HomeAssistantView):
             html = await self.hass.async_add_executor_job(_read_template)
             self.hass.data.setdefault(DOMAIN, {})["_template"] = html
 
+        # HA time zone's current UTC offset, for Kindle browsers without Intl
+        utc_off = dt_util.now().utcoffset()
+        tz_offset_min = int(utc_off.total_seconds() // 60) if utc_off is not None else None
+
         injected = (
-            f"const PAGE_WIDTH       = {_js(page_width)};\n"
-            f"const PAGE_HEIGHT      = {_js(page_height)};\n"
-            f"const PAGE_SCALE       = {_js(page_scale)};\n"
-            f"const HA_URL           = window.location.origin;\n"
-            f"const HA_TOKEN         = {_js(token)};\n"
-            f"const ENTRY_ID         = {_js(entry_id)};\n"
-            f"const LOCATION         = {_js(location)};\n"
-            f"const SECTIONS         = {_js(sections)};\n"
-            f"const BODY_FONT        = {_js(font)};\n"
-            f"const INLINE_UNITS     = {_js(inline_units)};\n"
-            f"const HARD_REFRESH       = {_js(hard_refresh)};\n"
-            f"const REFRESH_INTERVAL  = {_js(refresh_interval)};\n"
-            f"const SHOW_CLOCK       = {_js(show_clock)};\n"
-            f"const SHOW_BATTERY     = {_js(show_battery)};\n"
-            f"const THEME            = {_js(theme)};\n"
-            f"const LABEL_FONT_SIZE  = {_js(label_font_size)};\n"
-            f"const LABEL_BOLD       = {_js(label_bold)};\n"
-            f"const LABEL_ITALIC     = {_js(label_italic)};\n"
-            f"const LABEL_UNDERLINE  = {_js(label_underline)};\n"
-            f"const SUB_FONT_SIZE    = {_js(sub_font_size)};\n"
-            f"const SUB_BOLD         = {_js(sub_bold)};\n"
-            f"const SUB_ITALIC       = {_js(sub_italic)};\n"
-            f"const SUB_UNDERLINE    = {_js(sub_underline)};\n"
-            f"const VALUE_FONT_SIZE  = {_js(value_font_size)};\n"
-            f"const VALUE_BOLD       = {_js(value_bold)};\n"
-            f"const VALUE_ITALIC     = {_js(value_italic)};\n"
-            f"const VALUE_UNDERLINE  = {_js(value_underline)};\n"
+            f"var TZ_OFFSET_MIN    = {_js(tz_offset_min)};\n"
+            f"var PAGE_WIDTH       = {_js(page_width)};\n"
+            f"var PAGE_HEIGHT      = {_js(page_height)};\n"
+            f"var PAGE_SCALE       = {_js(page_scale)};\n"
+            "var HA_URL           = window.location.protocol + '//' + window.location.host;\n"
+            f"var HA_TOKEN         = {_js(token)};\n"
+            f"var ENTRY_ID         = {_js(entry_id)};\n"
+            f"var LOCATION         = {_js(location)};\n"
+            f"var SECTIONS         = {_js(sections)};\n"
+            f"var BODY_FONT        = {_js(font)};\n"
+            f"var INLINE_UNITS     = {_js(inline_units)};\n"
+            f"var HARD_REFRESH       = {_js(hard_refresh)};\n"
+            f"var REFRESH_INTERVAL  = {_js(refresh_interval)};\n"
+            f"var SHOW_CLOCK       = {_js(show_clock)};\n"
+            f"var SHOW_BATTERY     = {_js(show_battery)};\n"
+            f"var BATTERY_HISTORY  = {_js(battery_history)};\n"
+            f"var THEME            = {_js(theme)};\n"
+            f"var LABEL_FONT_SIZE  = {_js(label_font_size)};\n"
+            f"var LABEL_BOLD       = {_js(label_bold)};\n"
+            f"var LABEL_ITALIC     = {_js(label_italic)};\n"
+            f"var LABEL_UNDERLINE  = {_js(label_underline)};\n"
+            f"var SUB_FONT_SIZE    = {_js(sub_font_size)};\n"
+            f"var SUB_BOLD         = {_js(sub_bold)};\n"
+            f"var SUB_ITALIC       = {_js(sub_italic)};\n"
+            f"var SUB_UNDERLINE    = {_js(sub_underline)};\n"
+            f"var VALUE_FONT_SIZE  = {_js(value_font_size)};\n"
+            f"var VALUE_BOLD       = {_js(value_bold)};\n"
+            f"var VALUE_ITALIC     = {_js(value_italic)};\n"
+            f"var VALUE_UNDERLINE  = {_js(value_underline)};\n"
         )
         html = html.replace("/* __INJECTED_CONFIG__ */", injected)
         html = html.replace(

@@ -4,6 +4,23 @@ All notable changes to Kindle Dashboard are documented here.
 
 ---
 
+## [1.6.0]
+
+### Features
+- **Mixed sections** — sensors, toggles and scenes side by side in one grid, with 1–4 columns
+- **Per-section scale** — zoom any section from 0.5× to 2.0× on the Kindle page
+- **Hide section title** — collapse a section's title to a thin dividing line
+- **Hide switch (invert when on)** — for toggles and mixed sections: no switch, the whole toggle turns black when on
+- **Record battery history** — optional `state_class: measurement` on battery sensors so HA keeps long-term statistics
+- Battery level is re-sent every 15 minutes, so the sensor comes back quickly after an HA restart
+- **Older Kindle support** — the Kindle page's JavaScript is now plain ES5 (XHR instead of `fetch`, no `async`/arrow functions/template strings/`classList`), so it runs on legacy WebKit browsers. Includes fallbacks for browsers without CSS grid (inline-block columns), modern flexbox (`-webkit-box`), CSS variables (plain text-style rules), `Intl` (clock uses the HA time zone's offset injected by the server) and `location.origin`. Thanks to Jan Tamm for the idea in PR #2.
+
+### Panel
+- Top bar now stays visible while scrolling
+- Remembers the last dashboard you viewed (per browser) when you have more than one
+
+---
+
 ## [1.5.0]
 
 ### Security

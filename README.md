@@ -11,7 +11,8 @@ A Home Assistant custom integration that serves a clean, e-ink–optimised dashb
   - **Sensors** — compact read-only tiles, configurable label and unit; auto-layout up to 4 columns
   - **Toggles** — large-tap-target rows for lights, switches, fans, covers, locks, etc.
   - **Scenes** — tappable scene buttons
-  - Toggles and Scenes support an optional 2-column layout; all section types support hiding entity IDs
+  - **Mixed** — sensors, toggles and scenes side by side in one grid
+  - Toggles and Scenes support an optional 2-column layout; all section types support hiding entity IDs, hiding the title, and a per-section scale
 - **Font picker** — choose from Georgia, Courier New, Times New Roman, Arial, Helvetica, Verdana, Palatino, or Bookman
 - **Per-tier text styling** — independent bold, italic, underline, and size controls for labels, ID/unit text, and sensor values
 - **Inline or stacked units** — show sensor units on the same line as the value (`22 °F`) or on the line below
@@ -23,6 +24,7 @@ A Home Assistant custom integration that serves a clean, e-ink–optimised dashb
 - **Force Refresh** — reload the Kindle page remotely from the HA panel top bar, within 5 seconds
 - **Hard Refresh mode** — make the on-screen ↺ button do a full page reload instead of just pulling new values
 - **Config backup** — export and import dashboard configuration as JSON
+- **Works on older Kindles** — the Kindle page uses plain ES5 JavaScript with fallbacks for legacy WebKit (no CSS grid, flexbox, CSS variables or `Intl` needed)
 - **Token auth** — long-lived access token embedded in the bookmark URL; no session cookie needed. The token is checked against Home Assistant on every request, so a deleted or mistyped token is rejected
 
 ---
@@ -98,6 +100,7 @@ The access token is never written to the export file, and importing keeps the da
 - **Hard Refresh** — when enabled, the ↺ button on the Kindle reloads the entire page (re-fetches HTML, config, and assets) instead of only updating entity states. Use when changes are not appearing after a config save.
 - **Show clock in top bar** — displays the current time in the black bar at the very top of the Kindle page
 - **Show battery in top bar** — displays the Kindle battery percentage in the top bar (requires shortcut browser HTTP server setup — see below)
+- **Record battery history** — marks the battery sensors as measurements (`state_class: measurement`) so Home Assistant keeps long-term statistics you can graph over months (see below)
 
 ### Page Dimensions & Text Styling
 
@@ -127,8 +130,16 @@ To add a section: pick a type from the dropdown at the bottom and click **+ Add 
 | Sensors | Inline Units, Hide IDs | Entity, Label, Unit |
 | Toggles | 2 Columns, Hide IDs | Icon, Entity, Label, Hide from status |
 | Scenes | 2 Columns, Hide IDs | Icon, Entity, Name |
+| Mixed | Columns (1–4), Inline Units, Hide IDs | Type (Toggle / Sensor / Scene), then that type's fields |
 
 Sensors automatically lay out in up to 4 columns. **2 Columns** arranges Toggles or Scenes in a two-column grid. **Hide IDs** suppresses the entity ID shown below each label. **Inline Units** shows sensor units on the same line as the value.
+
+**Mixed** sections put sensors, toggles and scenes side by side in one grid. Pick each item's type from the dropdown at the start of its row.
+
+Every section also has a second row of options:
+- **Scale** — zooms just this section on the Kindle page (0.5–2.0×, default 1.0). Handy on small high-resolution screens, or to fit a long section.
+- **Hide title** — collapses the section title to a thin dividing line.
+- **Hide switch (invert when on)** — toggles and mixed sections only. Removes the on/off switch; instead the whole toggle turns black with white text when on. Works well in 2-column layouts.
 
 Click **Save** (floating button, bottom-right) when done. Use **↺ Force Refresh** in the top bar to push changes to the Kindle immediately.
 
@@ -220,7 +231,9 @@ When **Show battery in top bar** is enabled, each Kindle page reads its battery 
 | `device=kitchen`, location `Home` | `sensor.home_battery_kitchen` | Home Battery (kitchen) |
 | No device name, location `Home` | `sensor.home_battery` | Home Battery |
 
-The entity has `device_class: battery` and `unit_of_measurement: %`, so it integrates naturally with HA dashboards, automations, and the battery card. Battery level is only pushed when the value changes, so there is no unnecessary network traffic.
+The entity has `device_class: battery` and `unit_of_measurement: %`, so it integrates naturally with HA dashboards, automations, and the battery card. Battery level is pushed when the value changes, and re-sent every 15 minutes so the sensor reappears quickly after a Home Assistant restart.
+
+**Battery history:** HA's normal history keeps these values for 10 days (the recorder default). Turn on **Record battery history** in the General card to also add `state_class: measurement`, which makes HA keep hourly long-term statistics indefinitely. View them with a Statistics Graph card or the History page.
 
 ---
 

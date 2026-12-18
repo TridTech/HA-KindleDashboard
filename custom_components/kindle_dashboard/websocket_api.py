@@ -28,7 +28,7 @@ ALLOWED_KEYS = {
     "kindle_token",
     "devices",
     "page_width", "page_height", "page_scale",
-    "hard_refresh", "refresh_interval", "show_clock", "show_battery", "theme",
+    "hard_refresh", "refresh_interval", "show_clock", "show_battery", "battery_history", "theme",
     "label_font_size", "label_bold", "label_italic", "label_underline",
     "sub_font_size",   "sub_bold",   "sub_italic",   "sub_underline",
     "value_font_size", "value_bold", "value_italic", "value_underline",

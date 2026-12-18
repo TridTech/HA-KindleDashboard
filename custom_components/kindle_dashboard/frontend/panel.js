@@ -27,7 +27,16 @@ const SECTION_TYPES = [
   { value: "sensors", label: "Sensors (read-only display)" },
   { value: "toggles", label: "Toggles (lights & switches)" },
   { value: "scenes",  label: "Scenes (tap to activate)"   },
+  { value: "mixed",   label: "Mixed (sensors, toggles & scenes)" },
 ];
+
+const MIXED_KINDS = [
+  { value: "toggle", label: "Toggle" },
+  { value: "sensor", label: "Sensor" },
+  { value: "scene",  label: "Scene"  },
+];
+
+const LAST_DASHBOARD_KEY = "kindle_dashboard_last_entry";
 
 const MDI = {"account": "󰀄", "account-group": "󰡉", "account-group-outline": "󰭘", "account-off": "󰀒", "account-off-outline": "󰯧", "account-outline": "󰀓", "air-conditioner": "󰀛", "air-filter": "󰵃", "air-humidifier": "󱂙", "air-humidifier-off": "󱑦", "air-purifier": "󰵄", "air-purifier-off": "󱭗", "alarm": "󰀠", "alarm-check": "󰀡", "alarm-light": "󰞏", "alarm-light-off": "󱜞", "alarm-light-off-outline": "󱜟", "alarm-light-outline": "󰯪", "alarm-off": "󰀣", "alarm-panel": "󱗄", "alarm-panel-outline": "󱗅", "alarm-plus": "󰀤", "awning": "󱮇", "awning-outline": "󱮈", "bathtub": "󱠘", "bathtub-outline": "󱠙", "battery": "󰁹", "battery-10": "󰁺", "battery-10-bluetooth": "󰤾", "battery-20": "󰁻", "battery-20-bluetooth": "󰤿", "battery-30": "󰁼", "battery-30-bluetooth": "󰥀", "battery-40": "󰁽", "battery-40-bluetooth": "󰥁", "battery-50": "󰁾", "battery-50-bluetooth": "󰥂", "battery-60": "󰁿", "battery-60-bluetooth": "󰥃", "battery-70": "󰂀", "battery-70-bluetooth": "󰥄", "battery-80": "󰂁", "battery-80-bluetooth": "󰥅", "battery-90": "󰂂", "battery-90-bluetooth": "󰥆", "battery-alert": "󰂃", "battery-alert-bluetooth": "󰥇", "battery-alert-variant": "󱃌", "battery-alert-variant-outline": "󱃍", "battery-arrow-down": "󱟞", "battery-arrow-down-outline": "󱟟", "battery-arrow-up": "󱟠", "battery-arrow-up-outline": "󱟡", "battery-bluetooth": "󰥈", "battery-bluetooth-variant": "󰥉", "battery-charging": "󰂄", "battery-charging-10": "󰢜", "battery-charging-100": "󰂅", "battery-charging-20": "󰂆", "battery-charging-30": "󰂇", "battery-charging-40": "󰂈", "battery-charging-50": "󰢝", "battery-charging-60": "󰂉", "battery-charging-70": "󰢞", "battery-charging-80": "󰂊", "battery-charging-90": "󰂋", "battery-charging-high": "󱊦", "battery-charging-low": "󱊤", "battery-charging-medium": "󱊥", "battery-charging-outline": "󰢟", "battery-charging-wireless": "󰠇", "battery-charging-wireless-10": "󰠈", "battery-charging-wireless-20": "󰠉", "battery-charging-wireless-30": "󰠊", "battery-charging-wireless-40": "󰠋", "battery-charging-wireless-50": "󰠌", "battery-charging-wireless-60": "󰠍", "battery-charging-wireless-70": "󰠎", "battery-charging-wireless-80": "󰠏", "battery-charging-wireless-90": "󰠐", "battery-charging-wireless-alert": "󰠑", "battery-charging-wireless-outline": "󰠒", "battery-clock": "󱧥", "battery-clock-outline": "󱧦", "battery-heart": "󱈏", "battery-heart-outline": "󱈐", "battery-heart-variant": "󱈑", "battery-high": "󱊣", "battery-low": "󱊡", "battery-medium": "󱊢", "battery-minus": "󱟤", "battery-minus-outline": "󱟥", "battery-minus-variant": "󰂌", "battery-off": "󱉝", "battery-off-outline": "󱉞", "battery-outline": "󰂎", "battery-plus": "󱟦", "battery-plus-outline": "󱟧", "battery-plus-variant": "󰂏", "battery-remove": "󱟨", "battery-remove-outline": "󱟩", "battery-sync": "󱠴", "battery-sync-outline": "󱠵", "battery-unknown": "󰂑", "battery-unknown-bluetooth": "󰥊", "bed": "󰋣", "bed-empty": "󰢠", "bed-king": "󰿒", "bed-outline": "󰂙", "bed-queen": "󰿐", "bed-single": "󱁭", "bell": "󰂚", "bell-alert": "󰵙", "bell-alert-outline": "󰺁", "bell-cancel": "󱏧", "bell-cancel-outline": "󱏨", "bell-check": "󱇥", "bell-check-outline": "󱇦", "bell-minus": "󱏩", "bell-minus-outline": "󱏪", "bell-off": "󰂛", "bell-outline": "󰂜", "bell-plus": "󰂝", "bell-plus-outline": "󰪒", "bell-remove": "󱏫", "bell-remove-outline": "󱏬", "bell-ring": "󰂞", "bell-ring-outline": "󰂟", "bell-sleep": "󰂠", "bell-sleep-outline": "󰪓", "bicycle": "󱂜", "blender": "󰳫", "blender-outline": "󱠚", "blinds": "󰂬", "blinds-horizontal": "󱨫", "blinds-horizontal-closed": "󱨬", "blinds-open": "󱀑", "blinds-vertical": "󱨭", "blinds-vertical-closed": "󱨮", "bluetooth": "󰂯", "bluetooth-connect": "󰂱", "bluetooth-off": "󰂲", "bluetooth-transfer": "󰂴", "camera": "󰄀", "camera-iris": "󰄄", "camera-off": "󰗟", "camera-outline": "󰵝", "car": "󰄋", "car-electric": "󰭬", "car-electric-outline": "󱖵", "car-off": "󰸜", "car-outline": "󱓭", "cast": "󰄘", "cast-connected": "󰄙", "cast-off": "󰞊", "cctv": "󰞮", "cctv-off": "󱡟", "ceiling-light": "󰝩", "ceiling-light-multiple": "󱣝", "ceiling-light-multiple-outline": "󱣞", "ceiling-light-outline": "󱟇", "coffee": "󰅶", "coffee-maker": "󱂟", "coffee-maker-outline": "󱠛", "coffee-off": "󰾪", "coffee-outline": "󰛊", "cog": "󰒓", "cog-off": "󱏎", "cog-off-outline": "󱏏", "cog-outline": "󰢻", "cog-refresh": "󱑞", "cog-refresh-outline": "󱑟", "cog-sync": "󱑠", "cog-sync-outline": "󱑡", "counter": "󰆙", "countertop": "󱠜", "countertop-outline": "󱠝", "curtains": "󱡆", "curtains-closed": "󱡇", "desk": "󱈹", "desk-lamp": "󰥟", "desk-lamp-off": "󱬟", "desk-lamp-on": "󱬠", "dishwasher": "󰪬", "dishwasher-alert": "󱆸", "dishwasher-off": "󱆹", "door-closed": "󰠛", "door-closed-lock": "󱂯", "door-open": "󰠜", "door-sliding": "󱠞", "door-sliding-open": "󱠠", "electric-switch": "󰺟", "electric-switch-closed": "󱃙", "ev-plug-ccs1": "󱔙", "ev-plug-ccs2": "󱔚", "ev-plug-chademo": "󱔛", "ev-plug-tesla": "󱔜", "ev-plug-type1": "󱔝", "ev-plug-type2": "󱔞", "ev-station": "󰗱", "fan": "󰈐", "fan-alert": "󱑬", "fan-auto": "󱜝", "fan-chevron-down": "󱑭", "fan-chevron-up": "󱑮", "fan-clock": "󱨺", "fan-minus": "󱑰", "fan-off": "󰠝", "fan-plus": "󱑯", "fan-remove": "󱑱", "fan-speed-1": "󱑲", "fan-speed-2": "󱑳", "fan-speed-3": "󱑴", "fire": "󰈸", "fire-alert": "󱗗", "fire-extinguisher": "󰻲", "fire-hydrant": "󱄷", "fire-off": "󱜢", "flash": "󰉁", "flash-auto": "󰉂", "flash-off": "󰉃", "flash-outline": "󰛕", "flash-red-eye": "󰙻", "flash-triangle": "󱬝", "flash-triangle-outline": "󱬞", "floor-lamp": "󰣝", "floor-lamp-dual": "󱁀", "floor-lamp-dual-outline": "󱟎", "floor-lamp-outline": "󱟈", "floor-lamp-torchiere": "󱝇", "floor-lamp-torchiere-outline": "󱟖", "floor-lamp-torchiere-variant": "󱁁", "floor-lamp-torchiere-variant-outline": "󱟏", "flower": "󰉊", "flower-outline": "󰧰", "flower-pollen": "󱢅", "flower-pollen-outline": "󱢆", "fridge": "󰊐", "fridge-bottom": "󰊒", "fridge-industrial": "󱗮", "fridge-industrial-off": "󱗱", "fridge-industrial-off-outline": "󱗲", "fridge-industrial-outline": "󱗳", "fridge-off": "󱆯", "fridge-off-outline": "󱆰", "fridge-outline": "󰊏", "fridge-top": "󰊑", "fridge-variant": "󱗴", "fridge-variant-off": "󱗷", "fridge-variant-outline": "󱗹", "garage": "󰛙", "garage-lock": "󱟻", "garage-open": "󰛚", "garage-open-variant": "󱋔", "garage-variant": "󱋓", "garage-variant-lock": "󱟼", "gas-cylinder": "󰙇", "gate": "󰊙", "gate-alert": "󱟸", "gate-and": "󰣡", "gate-arrow-left": "󱟷", "gate-arrow-right": "󱅩", "gate-open": "󱅪", "gauge": "󰊚", "gauge-empty": "󰡳", "gauge-full": "󰡴", "gauge-low": "󰡵", "grass": "󱔐", "heat-pump": "󱩃", "heat-pump-outline": "󱩄", "heat-wave": "󱩅", "home": "󰋜", "home-alert": "󰡻", "home-alert-outline": "󱗐", "home-automation": "󰟑", "home-city": "󰴕", "home-city-outline": "󰴖", "home-flood": "󰻺", "home-modern": "󰋝", "home-off": "󱩆", "home-off-outline": "󱩇", "home-outline": "󰚡", "hub": "󱲕", "hub-outline": "󱲖", "human": "󰋦", "human-greeting": "󱟄", "hvac": "󱍒", "hvac-off": "󱖞", "kettle": "󰗺", "kettle-off": "󱌛", "kettle-outline": "󰽖", "lamp": "󰚵", "lamp-outline": "󱟐", "lamps": "󱕶", "lamps-outline": "󱟑", "leaf": "󰌪", "leak": "󰷗", "leak-off": "󰷘", "led-off": "󰌫", "led-on": "󰌬", "led-outline": "󰌭", "led-strip": "󰟖", "led-strip-variant": "󱁑", "led-strip-variant-off": "󱩋", "led-variant-off": "󰌮", "led-variant-on": "󰌯", "led-variant-outline": "󰌰", "lightbulb": "󰌵", "lightbulb-auto": "󱠀", "lightbulb-auto-outline": "󱠁", "lightbulb-cfl": "󱈈", "lightbulb-cfl-off": "󱈉", "lightbulb-cfl-spiral": "󱉵", "lightbulb-cfl-spiral-off": "󱋃", "lightbulb-fluorescent-tube": "󱠄", "lightbulb-fluorescent-tube-outline": "󱠅", "lightbulb-group": "󱉓", "lightbulb-group-off": "󱋍", "lightbulb-group-off-outline": "󱋎", "lightbulb-group-outline": "󱉔", "lightbulb-multiple": "󱉕", "lightbulb-multiple-off": "󱋏", "lightbulb-multiple-off-outline": "󱋐", "lightbulb-multiple-outline": "󱉖", "lightbulb-night": "󱩌", "lightbulb-night-outline": "󱩍", "lightbulb-off": "󰹏", "lightbulb-off-outline": "󰹐", "lightbulb-on": "󰛨", "lightbulb-on-10": "󱩎", "lightbulb-on-20": "󱩏", "lightbulb-on-30": "󱩐", "lightbulb-on-40": "󱩑", "lightbulb-on-50": "󱩒", "lightbulb-on-60": "󱩓", "lightbulb-on-70": "󱩔", "lightbulb-on-80": "󱩕", "lightbulb-on-90": "󱩖", "lightbulb-on-outline": "󰛩", "lightbulb-outline": "󰌶", "lightbulb-question": "󱧣", "lightbulb-question-outline": "󱧤", "lightbulb-spot": "󱟴", "lightbulb-spot-off": "󱟵", "lightbulb-variant": "󱠂", "lightbulb-variant-outline": "󱠃", "lightning-bolt": "󱐋", "lightning-bolt-circle": "󰠠", "lightning-bolt-outline": "󱐌", "lock": "󰌾", "lock-alert": "󰣮", "lock-alert-outline": "󱗑", "lock-check": "󱎚", "lock-check-outline": "󱚨", "lock-clock": "󰥿", "lock-minus": "󱚩", "lock-minus-outline": "󱚪", "lock-off": "󱙱", "lock-off-outline": "󱙲", "lock-open": "󰌿", "lock-open-alert": "󱎛", "lock-open-alert-outline": "󱗒", "lock-open-check": "󱎜", "lock-open-check-outline": "󱚫", "lock-open-minus": "󱚬", "lock-open-minus-outline": "󱚭", "lock-open-outline": "󰍀", "lock-open-plus": "󱚮", "lock-open-plus-outline": "󱚯", "lock-open-remove": "󱚰", "lock-open-remove-outline": "󱚱", "lock-open-variant": "󰿆", "lock-open-variant-outline": "󰿇", "lock-outline": "󰍁", "lock-pattern": "󰛪", "lock-plus": "󰗻", "lock-plus-outline": "󱚲", "lock-remove": "󱚳", "lock-remove-outline": "󱚴", "lock-reset": "󰝳", "lock-smart": "󰢲", "meter-electric": "󱩗", "meter-electric-outline": "󱩘", "meter-gas": "󱩙", "meter-gas-outline": "󱩚", "microwave": "󰲙", "microwave-off": "󱐣", "molecule-co": "󱋾", "molecule-co2": "󰟤", "motion-sensor": "󰶑", "motion-sensor-off": "󱐵", "motorbike": "󰍼", "nas": "󰣳", "outdoor-lamp": "󱁔", "pool": "󰘆", "pool-thermometer": "󱩟", "power": "󰐥", "power-off": "󰤂", "power-plug": "󰚥", "power-plug-off": "󰚦", "power-plug-off-outline": "󱐤", "power-plug-outline": "󱐥", "power-sleep": "󰤄", "power-socket": "󰐧", "power-socket-au": "󰤅", "power-socket-de": "󱄇", "power-socket-eu": "󰟧", "power-socket-fr": "󱄈", "power-socket-jp": "󱄉", "power-socket-uk": "󰟨", "power-socket-us": "󰟩", "power-standby": "󰤆", "projector": "󰐮", "projector-off": "󱨣", "projector-screen": "󰐯", "projector-screen-off": "󱠍", "projector-screen-outline": "󱜤", "projector-screen-variant": "󱠏", "projector-screen-variant-off": "󱠐", "projector-screen-variant-outline": "󱠒", "radiator": "󰐸", "radiator-disabled": "󰫗", "radiator-off": "󰫘", "remote": "󰑔", "remote-off": "󰻄", "remote-tv": "󰻅", "remote-tv-off": "󰻆", "robot-mower": "󱇷", "robot-vacuum": "󰜍", "robot-vacuum-off": "󱰁", "robot-vacuum-variant": "󰤈", "robot-vacuum-variant-off": "󱰂", "roller-shade": "󱩫", "roller-shade-closed": "󱩬", "router": "󱇢", "router-network": "󱂇", "router-wireless": "󰑩", "router-wireless-off": "󱖣", "router-wireless-settings": "󰩩", "run": "󰜎", "scooter": "󱖽", "server": "󰒋", "server-network": "󰒍", "shield": "󰒘", "shield-home": "󰚊", "shield-home-outline": "󰳋", "shield-lock": "󰦝", "shield-lock-open": "󱦚", "shield-lock-outline": "󰳌", "shower": "󰦠", "shower-head": "󰦡", "sleep": "󰒲", "smoke-detector": "󰎒", "smoke-detector-alert": "󱤮", "smoke-detector-off": "󱠉", "smoke-detector-variant": "󱠋", "smoke-detector-variant-alert": "󱤰", "smoke-detector-variant-off": "󱠌", "snowflake": "󰜗", "snowflake-off": "󱓣", "snowflake-thermometer": "󱩱", "sofa": "󰒹", "sofa-outline": "󱕭", "sofa-single": "󱕮", "sofa-single-outline": "󱕯", "solar-panel": "󰶛", "solar-panel-large": "󰶜", "solar-power": "󰩲", "solar-power-variant": "󱩳", "solar-power-variant-outline": "󱩴", "speaker": "󰓃", "speaker-bluetooth": "󰦢", "speaker-multiple": "󰴸", "speaker-off": "󰓄", "speaker-pause": "󱭳", "speaker-play": "󱭲", "speaker-stop": "󱭴", "speaker-wireless": "󰜟", "sprout": "󰹦", "sprout-outline": "󰹧", "stove": "󰓞", "string-lights": "󱊺", "string-lights-off": "󱊻", "table-chair": "󱁡", "table-furniture": "󰖼", "television": "󰔂", "television-ambient-light": "󱍖", "television-box": "󰠹", "television-off": "󰠻", "television-pause": "󰾉", "television-play": "󰻏", "television-shimmer": "󱄐", "television-stop": "󰾊", "thermometer": "󰔏", "thermometer-auto": "󱬏", "thermometer-bluetooth": "󱢕", "thermometer-check": "󱩿", "thermometer-chevron-down": "󰸂", "thermometer-chevron-up": "󰸃", "thermometer-high": "󱃂", "thermometer-lines": "󰔐", "thermometer-low": "󱃃", "thermometer-minus": "󰸄", "thermometer-off": "󱔱", "thermometer-plus": "󰸅", "thermometer-probe": "󱬫", "thermometer-probe-off": "󱬬", "thermometer-water": "󱪀", "thermostat": "󰎓", "thermostat-auto": "󱬗", "thermostat-box": "󰢑", "thermostat-cog": "󱲀", "toaster": "󱁣", "toaster-off": "󱆷", "toaster-oven": "󰳓", "toggle-switch": "󰔡", "toggle-switch-off": "󰔢", "toggle-switch-off-outline": "󰨙", "toggle-switch-outline": "󰨚", "toggle-switch-variant": "󱨥", "toggle-switch-variant-off": "󱨦", "toilet": "󰦫", "transmission-tower": "󰴾", "transmission-tower-export": "󱤬", "transmission-tower-import": "󱤭", "transmission-tower-off": "󱧝", "tree": "󰔱", "tree-outline": "󰹩", "tumble-dryer": "󰤗", "tumble-dryer-alert": "󱆺", "tumble-dryer-off": "󱆻", "tune": "󰘮", "tune-variant": "󱕂", "tune-vertical": "󰙪", "tune-vertical-variant": "󱕃", "umbrella": "󰕊", "umbrella-closed": "󰦰", "umbrella-outline": "󰕋", "video": "󰕧", "video-off": "󰕨", "video-outline": "󰯜", "volume-high": "󰕾", "volume-low": "󰕿", "volume-medium": "󰖀", "volume-mute": "󰝟", "volume-off": "󰖁", "walk": "󰖃", "washing-machine": "󰜪", "washing-machine-alert": "󱆼", "washing-machine-off": "󱆽", "water": "󰖌", "water-alert": "󱔂", "water-boiler": "󰾒", "water-boiler-alert": "󱆳", "water-boiler-off": "󱆴", "water-off": "󰖍", "water-outline": "󰸊", "water-percent": "󰖎", "water-percent-alert": "󱔉", "weather-cloudy": "󰖐", "weather-fog": "󰖑", "weather-night": "󰖔", "weather-partly-cloudy": "󰖕", "weather-rainy": "󰖗", "weather-snowy": "󰖘", "weather-sunny": "󰖙", "weather-sunset": "󰖚", "weather-sunset-down": "󰖛", "weather-sunset-up": "󰖜", "weather-windy": "󰖝", "wifi": "󰖩", "wifi-off": "󰖪", "wifi-strength-1": "󰤟", "wifi-strength-2": "󰤢", "wifi-strength-3": "󰤥", "wifi-strength-4": "󰤨", "wifi-strength-alert-outline": "󰤫", "wifi-strength-off": "󰤭", "wifi-strength-off-outline": "󰤮", "window-closed": "󰖮", "window-closed-variant": "󱇛", "window-open": "󰖱", "window-open-variant": "󱇜", "window-shutter": "󱄜", "window-shutter-alert": "󱄝", "window-shutter-open": "󱄞", "z-wave": "󰫪", "zigbee": "󰵁"};
 
@@ -95,9 +104,12 @@ class KindleDashboardPanel extends HTMLElement {
     try {
       const res = await this._hass.callWS({ type: "kindle_dashboard/get_dashboards" });
       this._dashboards = res.dashboards || [];
-      // Default to first dashboard if none selected
+      // Default to the dashboard viewed last (this browser), else the first
       if (!this._activeEntryId && this._dashboards.length > 0) {
-        this._activeEntryId = this._dashboards[0].entry_id;
+        let last = null;
+        try { last = window.localStorage.getItem(LAST_DASHBOARD_KEY); } catch(e) {}
+        const found = last && this._dashboards.find(d => d.entry_id === last);
+        this._activeEntryId = found ? last : this._dashboards[0].entry_id;
       }
     } catch(e) { this._dashboards = []; }
   }
@@ -230,6 +242,12 @@ class KindleDashboardPanel extends HTMLElement {
               <label class="opt-row">
                 <input type="checkbox" id="show-battery">
                 <span>Show battery in top bar <em>(requires shortcut_browser.sh setup)</em></span>
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="opt-row">
+                <input type="checkbox" id="battery-history">
+                <span>Record battery history <em>— marks the battery sensors as measurements so Home Assistant keeps long-term statistics (graphs beyond the normal 10-day history). Needs "Show battery" on.</em></span>
               </label>
             </div>
           </div>
@@ -413,6 +431,8 @@ class KindleDashboardPanel extends HTMLElement {
     if (_sc) _sc.checked = cfg.show_clock !== false;
     const _sb = root.querySelector("#show-battery");
     if (_sb) _sb.checked = !!cfg.show_battery;
+    const _bh = root.querySelector("#battery-history");
+    if (_bh) _bh.checked = !!cfg.battery_history;
     root.querySelector("#page-width").value         = cfg.page_width  ?? 600;
     root.querySelector("#page-height").value        = cfg.page_height ?? 800;
     const _scv = cfg.page_scale ?? 1.0;
@@ -445,7 +465,10 @@ class KindleDashboardPanel extends HTMLElement {
   // ── SECTION HTML ────────────────────────────────────────────────────────
 
   _sectionHTML(sec, si) {
-    const addLabel = {sensors:"+ Add Sensor", scenes:"+ Add Scene"}[sec.type] || "+ Add Toggle";
+    const addLabel = {sensors:"+ Add Sensor", scenes:"+ Add Scene", mixed:"+ Add Item"}[sec.type] || "+ Add Toggle";
+    const scale    = parseFloat(sec.scale) || 1;
+    const cols     = parseInt(sec.columns, 10) || 2;
+    const hasToggles = sec.type === "toggles" || sec.type === "mixed";
     const twoCol   = !!sec.two_columns;
     const items    = sec.items || [];
     return `
@@ -453,11 +476,17 @@ class KindleDashboardPanel extends HTMLElement {
         <div class="sec-header">
           <span class="sec-badge">${sec.type}</span>
           <input class="sec-name" type="text" placeholder="Section name" value="${this._esc(sec.label||"")}">
+          ${sec.type === "mixed"
+            ? `<label class="two-col-wrap" title="Number of columns on the Kindle">
+                 Columns <select class="sec-cols">
+                   ${[1,2,3,4].map(n => `<option value="${n}"${n===cols?" selected":""}>${n}</option>`).join("")}
+                 </select>
+               </label>` : ""}
           ${(sec.type === "toggles" || sec.type === "scenes")
             ? `<label class="two-col-wrap" title="Two-column layout on Kindle">
                  <input type="checkbox" class="sec-twocol"${twoCol?" checked":""}> 2 Columns
                </label>` : ""}
-          ${sec.type === "sensors"
+          ${(sec.type === "sensors" || sec.type === "mixed")
             ? `<label class="two-col-wrap" title="Show units on the same line as the value">
                  <input type="checkbox" class="sec-inlineunits"${this._config && this._config.inline_units?" checked":""}> Inline Units
                </label>` : ""}
@@ -470,6 +499,18 @@ class KindleDashboardPanel extends HTMLElement {
             <button class="btn-del-sec">🗑</button>
           </div>
         </div>
+        <div class="sec-opts">
+          <label class="two-col-wrap" title="Scale this section up or down on the Kindle (1.00 = normal). Useful on small high-resolution screens.">
+            Scale <input type="number" class="sec-scale" min="0.5" max="2" step="0.05" value="${scale}">×
+          </label>
+          <label class="two-col-wrap" title="Hide the section title and show only a dividing line">
+            <input type="checkbox" class="sec-hidetitle"${sec.hide_title?" checked":""}> Hide title
+          </label>
+          ${hasToggles
+            ? `<label class="two-col-wrap" title="Hide the on/off switch; the whole toggle turns black when on">
+                 <input type="checkbox" class="sec-invert"${sec.invert_toggles?" checked":""}> Hide switch (invert when on)
+               </label>` : ""}
+        </div>
         <div class="sec-items">
           ${items.map((item, ii) => this._itemHTML(sec.type, item, si, ii)).join("")}
         </div>
@@ -478,6 +519,14 @@ class KindleDashboardPanel extends HTMLElement {
   }
 
   _itemHTML(sectype, item, si, ii) {
+    // Mixed sections: a kind picker, then the normal row for that kind
+    if (sectype === "mixed") {
+      const kind = item.kind || "toggle";
+      const kindSel = `<select class="i-kind" title="Item type">${MIXED_KINDS.map(k =>
+        `<option value="${k.value}"${k.value===kind?" selected":""}>${k.label}</option>`).join("")}</select>`;
+      const inner = this._itemHTML(kind + "s", item, si, ii);
+      return inner.replace(/^(\s*<div class="item-row" data-ii="\d+">)/, `$1${kindSel}`);
+    }
     // Move + delete buttons shared by all types
     const ctrl = `
       <button class="btn-move-item" data-dir="-1" title="Move up">↑</button>
@@ -675,11 +724,18 @@ class KindleDashboardPanel extends HTMLElement {
       if (e.target.id !== "dashboard-picker") this._markDirty();
       if (e.target.id === "dashboard-picker") {
         this._activeEntryId = e.target.value;
+        try { window.localStorage.setItem(LAST_DASHBOARD_KEY, e.target.value); } catch(err) {}
         this._config = null;
         this._loadConfig().then(() => {
           this._syncToDOM();
           this._paintSections();
         });
+        return;
+      }
+      if (e.target.classList?.contains("i-kind")) {
+        // Item type changed in a mixed section: rebuild that row's fields
+        this._config = this._collectConfig();
+        this._paintSections();
         return;
       }
       if (e.target.id === "font-select") {
@@ -812,6 +868,7 @@ class KindleDashboardPanel extends HTMLElement {
     cfg.refresh_interval   = parseInt(root.querySelector("#refresh-interval")?.value) || 60;
     cfg.show_clock       = root.querySelector("#show-clock")?.checked          !== false;
     cfg.show_battery     = root.querySelector("#show-battery")?.checked        || false;
+    cfg.battery_history  = root.querySelector("#battery-history")?.checked     || false;
     cfg.theme            = root.querySelector("#theme-select")?.value          || "sharp";
     // inline_units is read from the first sensors section header
     const inlineEl = root.querySelector(".sec-inlineunits");
@@ -838,6 +895,12 @@ class KindleDashboardPanel extends HTMLElement {
       const label        = card.querySelector(".sec-name")?.value.trim()  || "";
       const two_col      = card.querySelector(".sec-twocol")?.checked       || false;
       const hide_ids     = card.querySelector(".sec-hideids")?.checked      || false;
+      let scale          = parseFloat(card.querySelector(".sec-scale")?.value);
+      if (!scale || scale <= 0) scale = 1;
+      scale = Math.min(Math.max(scale, 0.5), 2);
+      const hide_title   = card.querySelector(".sec-hidetitle")?.checked    || false;
+      const invert       = card.querySelector(".sec-invert")?.checked       || false;
+      const columns      = parseInt(card.querySelector(".sec-cols")?.value, 10) || 2;
 
       const items = [...card.querySelectorAll(".item-row")].map(row => {
         const entity = row.querySelector(".i-entity")?.value || "";
@@ -846,12 +909,22 @@ class KindleDashboardPanel extends HTMLElement {
         const unit   = row.querySelector(".i-unit")?.value.trim()  || "";
         const hide   = row.querySelector(".i-hide")?.checked       || false;
 
-        if (sectype === "sensors") return { id: entity, label: lbl, unit, hide_from_status: hide };
-        if (sectype === "scenes")  return { icon, name: lbl, desc: "", entity };
-        return { id: entity, icon, label: lbl, hide_from_status: hide };
+        const kind   = sectype === "mixed"
+          ? (row.querySelector(".i-kind")?.value || "toggle")
+          : ({ sensors: "sensor", scenes: "scene" }[sectype] || "toggle");
+        let out;
+        if (kind === "sensor")     out = { id: entity, label: lbl, unit, hide_from_status: hide };
+        else if (kind === "scene") out = { icon, name: lbl, desc: "", entity };
+        else                       out = { id: entity, icon, label: lbl, hide_from_status: hide };
+        if (sectype === "mixed") out.kind = kind;
+        return out;
       });
 
-      return { type: sectype, label, two_columns: two_col, hide_entity_ids: hide_ids, items };
+      const sec = { type: sectype, label, two_columns: two_col, hide_entity_ids: hide_ids,
+                    scale, hide_title, items };
+      if (sectype === "toggles" || sectype === "mixed") sec.invert_toggles = invert;
+      if (sectype === "mixed") sec.columns = columns;
+      return sec;
     });
 
     return cfg;
@@ -914,6 +987,8 @@ class KindleDashboardPanel extends HTMLElement {
       sec.items.push({ id: "", label: "", unit: "", hide_from_status: false });
     else if (sec.type === "scenes")
       sec.items.push({ icon: "🎭", name: "", desc: "", entity: "" });
+    else if (sec.type === "mixed")
+      sec.items.push({ kind: "toggle", id: "", icon: "", label: "", hide_from_status: false });
     else
       sec.items.push({ id: "", icon: "💡", label: "", hide_from_status: false });
     this._config = cfg;
@@ -1008,7 +1083,7 @@ class KindleDashboardPanel extends HTMLElement {
     // Strip items with no entity before persisting
     cfg.sections.forEach(sec => {
       sec.items = sec.items.filter(item =>
-        sec.type === "scenes" ? !!item.entity : !!item.id
+        (sec.type === "scenes" || item.kind === "scene") ? !!item.entity : !!item.id
       );
     });
     try {
@@ -1032,7 +1107,9 @@ class KindleDashboardPanel extends HTMLElement {
   _css() { return `
     @font-face{font-family:'MDI';src:url('/kindle_dashboard_files/mdi-kindle.woff') format('woff');font-weight:normal;font-style:normal}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :host{display:block;min-height:100%;height:100%;overflow-y:auto;
+    /* Fixed viewport height makes the panel itself the scroll container,
+       so the sticky top bar stays visible while scrolling */
+    :host{display:block;height:100vh;height:100dvh;overflow-y:auto;
       background:var(--primary-background-color,#fafafa);
       color:var(--primary-text-color,#212121);
       font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);font-size:14px}
@@ -1145,6 +1222,11 @@ class KindleDashboardPanel extends HTMLElement {
       text-transform:none;letter-spacing:0;font-weight:400;margin-bottom:0;flex-shrink:0}
     .two-col-wrap input{width:13px;height:13px;margin:0}
     .sec-actions{display:flex;gap:4px;flex-shrink:0}
+    .sec-opts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+      padding:6px 10px;border-bottom:1px solid var(--divider-color,#ddd)}
+    .sec-scale{width:62px!important;padding:2px 4px;font-size:12px}
+    .sec-cols{padding:2px 4px;font-size:12px}
+    .i-kind{flex:0 0 78px!important;min-width:0;font-size:11px}
     .btn-move-sec,.btn-del-sec{background:none;border:1px solid var(--divider-color,#ccc);
       border-radius:4px;padding:3px 7px;cursor:pointer;font-size:13px;
       color:var(--primary-text-color)}
