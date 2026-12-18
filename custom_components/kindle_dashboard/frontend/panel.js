@@ -1220,12 +1220,15 @@ class KindleDashboardPanel extends HTMLElement {
     .two-col-wrap{display:flex;align-items:center;gap:4px;font-size:12px;
       white-space:nowrap;cursor:pointer;color:var(--secondary-text-color,#666);
       text-transform:none;letter-spacing:0;font-weight:400;margin-bottom:0;flex-shrink:0}
-    .two-col-wrap input{width:13px;height:13px;margin:0}
+    .two-col-wrap input[type=checkbox]{width:13px;height:13px;margin:0}
     .sec-actions{display:flex;gap:4px;flex-shrink:0}
     .sec-opts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
       padding:6px 10px;border-bottom:1px solid var(--divider-color,#ddd)}
-    .sec-scale{width:62px!important;padding:2px 4px;font-size:12px}
-    .sec-cols{padding:2px 4px;font-size:12px}
+    .sec-scale{width:72px;height:26px;padding:2px 4px 2px 8px;font-size:12px;
+      border:1px solid var(--divider-color,#ccc);border-radius:4px;
+      background:var(--card-background-color,#fff);color:var(--primary-text-color)}
+    .sec-scale:focus{outline:none;border-color:var(--primary-color,#03a9f4)}
+    .sec-cols{width:auto;height:26px;padding:2px 6px;font-size:12px}
     .i-kind{flex:0 0 78px!important;min-width:0;font-size:11px}
     .btn-move-sec,.btn-del-sec{background:none;border:1px solid var(--divider-color,#ccc);
       border-radius:4px;padding:3px 7px;cursor:pointer;font-size:13px;
