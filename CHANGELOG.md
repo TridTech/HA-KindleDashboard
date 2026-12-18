@@ -2,6 +2,10 @@
 
 All notable changes to Kindle Dashboard are documented here.
 
+## [1.6.1]
+
+Fixes to styles and a few other minor loading issues on weird devices (poking at LilyGo T5 S3).
+
 ---
 
 ## [1.6.0]
