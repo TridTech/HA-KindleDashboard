@@ -2,6 +2,15 @@
 
 All notable changes to Kindle Dashboard are documented here.
 
+## [1.7.0]
+
+### Features
+- **Battery sensors are now real Home Assistant entities** with unique IDs, one device per display. You can give them an area, rename them, or delete them from the UI ("This entity does not have a unique ID" is gone). The last value is restored after a restart.
+- Entity IDs are unchanged (`sensor.<location>_battery_<device>`), so existing history, long-term statistics, dashboards and automations carry over.
+- New endpoint `POST /api/kindle_dashboard/battery/<entry_id>`, used by the Kindle page. Displays that still post to `/api/states/...` (older pages, the LilyGo T5 firmware) keep working without changes.
+
+---
+
 ## [1.6.1]
 
 Fixes to styles and a few other minor loading issues on weird devices (poking at LilyGo T5 S3).

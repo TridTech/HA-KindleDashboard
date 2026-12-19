@@ -222,16 +222,18 @@ BAT_HTTP_PID=$!
 
 ## Battery Tracking in Home Assistant
 
-When **Show battery in top bar** is enabled, each Kindle page reads its battery level from the local HTTP server and pushes it to HA as a sensor entity via the REST API. No YAML or HA configuration is needed — the entity is created automatically on first push.
+When **Show battery in top bar** is enabled, each display reports its battery level to the integration, which keeps a real battery sensor for it. No YAML or HA configuration is needed — the sensor is created the first time a display reports.
 
-**Entity naming:**
-| Config | Entity ID | Friendly name |
-|---|---|---|
-| `device=bedroom-kindle`, location `Home` | `sensor.home_battery_bedroom_kindle` | Home Battery (bedroom-kindle) |
-| `device=kitchen`, location `Home` | `sensor.home_battery_kitchen` | Home Battery (kitchen) |
-| No device name, location `Home` | `sensor.home_battery` | Home Battery |
+Each display gets its own **device** (named after the device name in the panel) holding a battery sensor with a unique ID, so you can rename it, give it an **area**, or delete it from Settings → Devices & Services → Kindle Dashboard. The last value is restored after a Home Assistant restart.
 
-The entity has `device_class: battery` and `unit_of_measurement: %`, so it integrates naturally with HA dashboards, automations, and the battery card. Battery level is pushed when the value changes, and re-sent every 15 minutes so the sensor reappears quickly after a Home Assistant restart.
+**Entity naming** (unchanged from earlier versions, so history and statistics carry over):
+| Config | Entity ID |
+|---|---|
+| `device=bedroom-kindle`, location `Home` | `sensor.home_battery_bedroom_kindle` |
+| `device=kitchen`, location `Home` | `sensor.home_battery_kitchen` |
+| No device name, location `Home` | `sensor.home_battery` |
+
+The Kindle page posts to `/api/kindle_dashboard/battery/<entry_id>` with `{"device": "...", "level": 0-100}` and the dashboard's token. Older pages and firmware that still post straight to `/api/states/sensor.<location>_battery_<device>` keep working: the integration takes those values over into the registered sensor. Battery level is sent when it changes, and re-sent every 15 minutes.
 
 **Battery history:** HA's normal history keeps these values for 10 days (the recorder default). Turn on **Record battery history** in the General card to also add `state_class: measurement`, which makes HA keep hourly long-term statistics indefinitely. View them with a Statistics Graph card or the History page.
 

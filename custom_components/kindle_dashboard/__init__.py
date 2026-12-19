@@ -8,6 +8,7 @@ from typing import Any
 
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -56,6 +57,7 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_ICON  = "mdi:tablet"
 PANEL_TITLE = "Kindle Dashboard"
 STATIC_URL  = f"/{DOMAIN}_files"
+PLATFORMS   = [Platform.SENSOR]
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "frontend", "kindle.html")
 
 
@@ -115,8 +117,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Register HTTP views once
         hass.http.register_view(KindleView(hass))
         hass.http.register_view(KindleReloadView(hass))
+        hass.http.register_view(KindleBatteryView(hass))
 
     websocket_api.async_setup(hass)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
@@ -126,9 +130,18 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     hass.data[DOMAIN].pop(entry.entry_id, None)
     hass.data[DOMAIN].get("_reload_counters", {}).pop(entry.entry_id, None)
     hass.data[DOMAIN].get("_heartbeats", {}).pop(entry.entry_id, None)
+    return True
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: ConfigEntry, device_entry: Any
+) -> bool:
+    """Allow deleting a display's device (and its battery sensor) from the UI."""
     return True
 
 
@@ -370,6 +383,39 @@ class KindleReloadView(HomeAssistantView):
             content_type="text/plain",
             headers={"Access-Control-Allow-Origin": "*"},
         )
+
+
+class KindleBatteryView(HomeAssistantView):
+    """Battery level from a display: POST /api/kindle_dashboard/battery/{entry_id}
+
+    Body: {"device": "<device name, may be empty>", "level": 0-100}.
+    Uses the normal HA bearer token (the same one the Kindle page already sends).
+    """
+
+    url  = "/api/kindle_dashboard/battery/{entry_id}"
+    name = "api:kindle_dashboard:battery"
+    requires_auth = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def post(self, request: Any, entry_id: str) -> Any:
+        from aiohttp.web import Response
+        from .sensor import BATTERY_MANAGERS
+
+        try:
+            data = await request.json()
+            level = int(float(data.get("level")))
+            device = str(data.get("device") or "")[:64]
+        except (ValueError, TypeError, AttributeError):
+            return Response(text="expected {\"device\": ..., \"level\": 0-100}", status=400)
+        if not 0 <= level <= 100:
+            return Response(text="level must be 0-100", status=400)
+        manager = self.hass.data.get(DOMAIN, {}).get(BATTERY_MANAGERS, {}).get(entry_id)
+        if manager is None:
+            return Response(text="Dashboard not found.", status=404)
+        manager.update(device, level, raw_name=device or None)
+        return Response(status=204)
 
 
 _NO_TOKEN_PAGE = """<!DOCTYPE html>

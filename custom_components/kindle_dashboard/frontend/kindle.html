@@ -477,9 +477,8 @@ function kbTick(){
 }
 
 /* ── KINDLE BATTERY → HA SENSOR ────────────────────────────────────────
-   Pushes the battery level to a HA virtual sensor via the REST API.
-   Uses the same long-lived token as the rest of the dashboard.
-   Entity: sensor.kindle_<location>_battery (spaces→underscores, lowercase)
+   Sends the battery level to the integration, which keeps a registered
+   battery sensor per display. Uses the same token as the rest of the page.
    Only fires when _showBattery is true and a valid level is available.   */
 var _lastPushedBattery = null;
 var _lastPushedAt = 0;
@@ -494,46 +493,14 @@ function kbPushBattery(pct) {
   _lastPushedBattery = level;
   _lastPushedAt = now;
 
-  /* Derive a stable entity ID from the location name */
-  var loc = (typeof LOCATION !== "undefined" ? LOCATION : "kindle")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  /* Device name from URL ?device= param — makes entity ID unique per device */
+  /* The integration owns the battery sensor (unique ID, device, area).
+     Entity: sensor.<location>_battery[_<device>], as before.          */
   var _dm = /[?&]device=([^&]*)/.exec(window.location.search);
-  var deviceName = (_dm ? decodeURIComponent(_dm[1].replace(/\+/g, " ")) : "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  var entityId = deviceName
-    ? "sensor." + loc + "_battery_" + deviceName
-    : "sensor." + loc + "_battery";
-
-  var icon = level >= 90 ? "mdi:battery"
-           : level >= 80 ? "mdi:battery-90"
-           : level >= 70 ? "mdi:battery-80"
-           : level >= 60 ? "mdi:battery-70"
-           : level >= 50 ? "mdi:battery-60"
-           : level >= 40 ? "mdi:battery-50"
-           : level >= 30 ? "mdi:battery-40"
-           : level >= 20 ? "mdi:battery-30"
-           : level >= 10 ? "mdi:battery-20"
-           :               "mdi:battery-alert";
-
-  var payload = JSON.stringify({
-    state: String(level),
-    attributes: {
-      unit_of_measurement: "%",
-      device_class: "battery",
-      friendly_name: (typeof LOCATION !== "undefined" ? LOCATION : "Kindle") + (deviceName ? " Battery (" + deviceName + ")" : " Battery"),
-      icon: icon,
-    }
-  });
-  /* Battery history option: state_class lets HA keep long-term statistics */
-  if (typeof BATTERY_HISTORY !== "undefined" && BATTERY_HISTORY) {
-    var p = JSON.parse(payload);
-    p.attributes.state_class = "measurement";
-    payload = JSON.stringify(p);
-  }
+  var deviceName = _dm ? decodeURIComponent(_dm[1].replace(/\+/g, " ")) : "";
+  var payload = JSON.stringify({ device: deviceName, level: level });
 
   var xp = new XMLHttpRequest();
-  xp.open("POST", HA_URL + "/api/states/" + entityId, true);
+  xp.open("POST", HA_URL + "/api/kindle_dashboard/battery/" + ENTRY_ID, true);
   xp.setRequestHeader("Content-Type", "application/json");
   xp.setRequestHeader("Authorization", "Bearer " + HA_TOKEN);
   xp.timeout = 3000;
