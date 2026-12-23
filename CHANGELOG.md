@@ -2,6 +2,13 @@
 
 All notable changes to Kindle Dashboard are documented here.
 
+## [1.7.1]
+
+### Fixes
+- Fixed "Failed to register Kindle Dashboard panel … Overwriting panel kindle_dashboard" in the log when Home Assistant starts with two or more dashboards. The panel, static files, HTTP views and websocket commands are now registered once when the integration loads, instead of from the first dashboard's setup, where dashboards starting at the same time could both try.
+
+---
+
 ## [1.7.0]
 
 ### Features

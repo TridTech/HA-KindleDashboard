@@ -10,6 +10,7 @@ from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -58,6 +59,8 @@ PANEL_ICON  = "mdi:tablet"
 PANEL_TITLE = "Kindle Dashboard"
 STATIC_URL  = f"/{DOMAIN}_files"
 PLATFORMS   = [Platform.SENSOR]
+# Set up from the UI only; no YAML options
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "frontend", "kindle.html")
 
 
@@ -77,6 +80,44 @@ def _js(value: Any) -> str:
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up what all dashboards share. HA runs this once, before any entry.
+
+    The panel, static files, HTTP views and websocket commands used to be
+    registered from the first entry's setup. With two or more dashboards,
+    entries set up at the same time at startup could both get past the
+    "already registered?" check while the first was still awaiting, and the
+    second then failed with "Overwriting panel kindle_dashboard".
+    """
+    data = hass.data.setdefault(DOMAIN, {})
+    data.setdefault("_reload_counters", {})
+    data.setdefault("_heartbeats", {})
+
+    # Read the Kindle page template once, off the event loop
+    data["_template"] = await hass.async_add_executor_job(_read_template)
+
+    frontend_path = os.path.join(os.path.dirname(__file__), "frontend")
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(STATIC_URL, frontend_path, cache_headers=False)]
+    )
+    hass.http.register_view(KindleView(hass))
+    hass.http.register_view(KindleReloadView(hass))
+    hass.http.register_view(KindleBatteryView(hass))
+    websocket_api.async_setup(hass)
+
+    try:
+        from homeassistant.components import panel_custom
+        await panel_custom.async_register_panel(
+            hass,
+            webcomponent_name="kindle-dashboard-panel",
+            frontend_url_path=DOMAIN,
+            sidebar_title=PANEL_TITLE,
+            sidebar_icon=PANEL_ICON,
+            module_url=f"{STATIC_URL}/panel.js",
+            embed_iframe=False,
+            require_admin=False,
+        )
+    except Exception:
+        _LOGGER.exception("Failed to register Kindle Dashboard panel")
     return True
 
 
@@ -88,38 +129,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN].setdefault("_heartbeats", {})
     hass.data[DOMAIN]["_heartbeats"].setdefault(entry.entry_id, {})
 
-    # Read the Kindle page template once, off the event loop
-    if "_template" not in hass.data[DOMAIN]:
-        hass.data[DOMAIN]["_template"] = await hass.async_add_executor_job(_read_template)
-
-    # Register static files and panel only once (first entry)
-    if not hass.data[DOMAIN].get("_panel_registered"):
-        frontend_path = os.path.join(os.path.dirname(__file__), "frontend")
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig(STATIC_URL, frontend_path, cache_headers=False)]
-        )
-        try:
-            from homeassistant.components import panel_custom
-            await panel_custom.async_register_panel(
-                hass,
-                webcomponent_name="kindle-dashboard-panel",
-                frontend_url_path=DOMAIN,
-                sidebar_title=PANEL_TITLE,
-                sidebar_icon=PANEL_ICON,
-                module_url=f"{STATIC_URL}/panel.js",
-                embed_iframe=False,
-                require_admin=False,
-            )
-            hass.data[DOMAIN]["_panel_registered"] = True
-        except Exception:
-            _LOGGER.exception("Failed to register Kindle Dashboard panel")
-
-        # Register HTTP views once
-        hass.http.register_view(KindleView(hass))
-        hass.http.register_view(KindleReloadView(hass))
-        hass.http.register_view(KindleBatteryView(hass))
-
-    websocket_api.async_setup(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
